@@ -12,8 +12,8 @@
 
 -- ---------------------------------------------------------------------
 -- C1 : nombre de personnes distinctes
---    Les doublons (même e-mail une fois en minuscules et sans espaces) ont été fusionnés
---    au chargement : une ligne d'ETUDIANT = une personne.
+--    Les doublons (même e-mail une fois en minuscules et sans espaces) ont DÉJÀ été fusionnés
+--    lors du chargement des données : une ligne d'ETUDIANT = une personne.
 -- ---------------------------------------------------------------------
 SELECT COUNT(*) AS c1
 FROM etudiant;
