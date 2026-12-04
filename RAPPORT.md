@@ -119,9 +119,9 @@ Une première exploration en Python (Younes) est gardée dans `L3_normalisation/
 
 | Requête lente | Avant | Optimisation | Après |
 |---|---|---|---|
-| Q1 historique d'un étudiant (accueil) | 2 301 blocs, lecture complète | index `ix_inscription_etudiant (id_etudiant, id_session, statut)` | **56** (÷ 41) |
-| Q2 places confirmées d'une session (contrôle du package, appelé à chaque inscription, donc au pic) | 2 265 | index **couvrant** `ix_inscription_session (id_session, statut, nb_places)` : plus d'accès à la table | **3** (÷ 755) |
-| Q3 tableau de bord site × langue (326 000 lignes lues, aucun index n'aide) | 2 644 | **vue matérialisée** `mv_activite_mensuelle` (432 lignes), réécriture automatique de la requête inchangée | **4** (÷ 661) |
+| Q1 historique d'un étudiant (accueil) | 2 289 blocs, lecture complète | index `ix_inscription_etudiant (id_etudiant, id_session, statut)` | **56** (÷ 41) |
+| Q2 places confirmées d'une session (contrôle du package, appelé à chaque inscription, donc au pic) | 2 253 | index **couvrant** `ix_inscription_session (id_session, statut, nb_places)` : plus d'accès à la table | **3** (÷ 751) |
+| Q3 tableau de bord site × langue (326 000 lignes lues, aucun index n'aide) | 2 632 | **vue matérialisée** `mv_activite_mensuelle` (432 lignes), réécriture automatique de la requête inchangée | **4** (÷ 658) |
 
 Mesure : hint `GATHER_PLAN_STATISTICS` + `DBMS_XPLAN.DISPLAY_CURSOR('ALLSTATS LAST')`, colonne Buffers (lectures logiques, indépendantes du cache). Vue rafraîchie à la demande ; périmée, elle n'est plus utilisée (`query_rewrite_integrity = enforced`) : lente, jamais fausse.
 
