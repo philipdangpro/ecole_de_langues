@@ -1,12 +1,8 @@
 -- =====================================================================
--- 08_performance.sql
 -- Livrable : L5 · Performance
--- Responsable : Baptiste (avec Claude Code)
--- Attendu  : 3 requêtes lentes : plan + blocs lus avant/après ; vue matérialisée ou partitionnement
--- Lancé par : prerequis/run_all.sql (ne pas changer l'ordre sans prévenir)
---
+
 -- Trois requêtes que l'école lance souvent, toutes lentes sur nos 354 458 inscriptions,
--- car elles parcourent toute la table INSCRIPTION (2 304 blocs) :
+-- car elles parcourent toute la table INSCRIPTION (2 253 blocs) :
 --   Q1  l'historique d'un étudiant (accueil, à chaque visite)       -> index
 --   Q2  les places libres d'une session (à chaque inscription : c'est
 --       le contrôle du package du L4, au pic de la rentrée)        -> index couvrant
@@ -28,7 +24,6 @@ COLUMN plan_table_output FORMAT A160
 COLUMN libelle FORMAT A25
 COLUMN langue  FORMAT A10
 COLUMN statut  FORMAT A9
-
 
 -- ---------------------------------------------------------------------
 -- 0. Statistiques à jour : l'optimiseur choisit ses plans à partir d'elles
