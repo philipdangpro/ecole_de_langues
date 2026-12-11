@@ -125,13 +125,13 @@ Une première exploration en Python (Younes) est gardée dans `L3_normalisation/
 
 Mesure : hint `GATHER_PLAN_STATISTICS` + `DBMS_XPLAN.DISPLAY_CURSOR('ALLSTATS LAST')`, colonne Buffers (lectures logiques, indépendantes du cache). Vue rafraîchie à la demande ; périmée, elle n'est plus utilisée (`query_rewrite_integrity = enforced`) : lente, jamais fausse.
 
-| Compte | Rôle / vue | Lignes vues | Données personnelles |
-|---|---|---|---|
-| `agent_bordeaux`, `agent_tours` | `role_agent_site` / `v_inscrits_site` | son site seulement (78 676 / 162 669 inscriptions) | nom, prénom, téléphone (ni e-mail, ni ville, ni parrain) |
-| `direction` | `role_direction` / `v_activite_site` | 3 sites | **aucune**, pas même l'identifiant |
-| tout autre compte | — | rien (`1 = 0`) | — |
+| Compte | Rôle / vue | Lignes vues | Données personnelles | Refus constatés (erreur → mécanisme) |
+|---|---|---|---|---|
+| `agent_bordeaux`, `agent_tours` | `role_agent_site` / `v_inscrits_site` | son site seulement (78 676 / 162 669 inscriptions) | nom, prénom, téléphone (ni e-mail, ni ville, ni parrain) | lignes d'un autre site : 0 ligne, sans erreur → **VPD** ; e-mail : ORA-00904 → **vue de restriction** (colonne absente) ; tables et vue de la direction : ORA-00942 → **rôle** (aucun droit) ; modification : ORA-41900 → **rôle** (lecture seule) |
+| `direction` | `role_direction` / `v_activite_site` | 3 sites | **aucune**, pas même l'identifiant | liste nominative et table ETUDIANT : ORA-00942 → **rôle** (aucun droit) |
+| tout autre compte | — | rien (`1 = 0`) | — | agent retiré de `COMPTE_SITE` : 0 ligne, sans erreur, même avec le rôle → **VPD** (refus par défaut) |
 
-Mécanisme : **sécurité par ligne (VPD)** sur INSCRIPTION et SESSION_COURS, site lu dans la table `COMPTE_SITE` (ajouter un agent = une ligne, sans code). Preuve compte par compte (`L5_perf_et_securite/L5_securite.sql`, `preuves/L5_securite.txt`) : même requête, résultats différents ; refus ORA-00904 (e-mail hors vue), ORA-00942 (tables, vue d'un autre rôle), ORA-41900 (modification).
+Mécanisme : **sécurité par ligne (VPD)** sur INSCRIPTION et SESSION_COURS, site lu dans la table `COMPTE_SITE` (ajouter un agent = une ligne, sans code). Preuve compte par compte (`L5_perf_et_securite/L5_securite.sql`, `preuves/L5_securite.txt`) : même requête, résultats différents selon le compte.
 
 **Justification des décisions.**
 - **Q1, index sur l'étudiant** : la clé étrangère n'avait pas d'index (choix du L1 : indexer sur mesure). `id_session` et `statut` sont ajoutés derrière, pour que le même index serve au contrôle RG13 du L4.
