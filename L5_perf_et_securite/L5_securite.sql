@@ -1,8 +1,11 @@
 -- =====================================================================
 -- L5_securite.sql : preuve de ce que voit (et ne voit pas) chaque compte
--- À lancer à la main APRÈS run_all.sql (pas lancé par run_all), dans SQL Developer
--- (F5) ou sqlplus. Le script se connecte successivement avec chaque compte
--- (CONNECT), puis revient sur langues à la fin.
+-- À lancer à la main APRÈS run_all.sql (pas lancé par run_all).
+
+--
+-- Dans SQL Developer, CONNECT ne marche pas systématiquement dans une feuille de calcul : seuls les
+-- PROMPT s'affichent. Pour continuer le problème, créer une connexion par compte (agent_bordeaux, agent_tours et 
+-- direction avec le mot de passe = nom du compte, service FREEPDB1)
 -- Les erreurs ORA-00904, ORA-00942 et ORA-41900 sont ATTENDUES : ce sont les refus.
 -- Résultat obtenu : preuves/L5_securite.txt
 -- =====================================================================

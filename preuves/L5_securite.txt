@@ -1,0 +1,204 @@
+
+##################################################################
+# 1. langues (propriétaire) : référence, voit tout
+##################################################################
+
+   ID_SITE INSCRIPTIONS
+---------- ------------
+	 2	  78676
+	 3	 162669
+	 4	 113113
+
+3 rows selected.
+
+
+LIGNES_ACTIVITE
+---------------
+	 354458
+
+1 row selected.
+
+
+##################################################################
+# 2. agent_bordeaux (role_agent_site, site 2)
+##################################################################
+
+COMPTE		ROLE
+--------------- --------------------------------------------------------------------------------------------------------------------------------
+AGENT_BORDEAUX	ROLE_AGENT_SITE
+
+1 row selected.
+
+--- Ce qu'il voit : les inscriptions du site 2 SEULEMENT (même vue que langues)
+
+   ID_SITE INSCRIPTIONS
+---------- ------------
+	 2	  78676
+
+1 row selected.
+
+--- Exemple de lignes : nom, prénom, téléphone, et rien d'autre
+
+ID_SESSION SESSION_LIBELLE	  NOM	       PRENOM	  TELEPHONE   NB_PLACES STATUT
+---------- ---------------------- ------------ ---------- ---------- ---------- ---------
+	 5 Session allemand 5	  Dupont       Adam	  0626033523	      1 CONFIRMEE
+	 5 Session allemand 5	  Faure        Ali	  0639847714	      1 ANNULEE
+	 5 Session allemand 5	  Kowalski     Gabriel	  0639280112	      1 ANNULEE
+	 5 Session allemand 5	  Kowalski     Sarah	  0628850589	      1 CONFIRMEE
+         5 Session allemand 5     Roussel      Léa        0625695630          1 CONFIRMEE
+	 5 Session allemand 5	  Roux	       Manon	  0680226880	      1 CONFIRMEE
+	 5 Session allemand 5	  Simon        Eva	  0619354933	      1 CONFIRMEE
+	 5 Session allemand 5	  Thomas       Karim	  0638187603	      1 CONFIRMEE
+	 5 Session allemand 5	  Thomas       Yanis	  0613197934	      1 CONFIRMEE
+
+9 rows selected.
+
+--- Une session de Tours (session 67) : invisible pour lui, 0 ligne
+
+LIGNES_SESSION_TOURS
+--------------------
+		   0
+
+1 row selected.
+
+--- Refus attendu : l'e-mail n'est pas dans sa vue (ORA-00904)
+SELECT email FROM langues.v_inscrits_site WHERE ROWNUM = 1
+       *
+ERROR at line 1:
+ORA-00904: "EMAIL": invalid identifier
+Help: https://docs.oracle.com/error-help/db/ora-00904/
+
+
+--- Refus attendu : pas d'accès aux tables (ORA-00942)
+SELECT COUNT(*) FROM langues.etudiant
+                             *
+ERROR at line 1:
+ORA-00942: table or view "LANGUES"."ETUDIANT" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/
+
+
+SELECT COUNT(*) FROM langues.inscription
+                             *
+ERROR at line 1:
+ORA-00942: table or view "LANGUES"."INSCRIPTION" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/
+
+
+--- Refus attendu : pas d'accès à la vue de la direction (ORA-00942)
+SELECT COUNT(*) FROM langues.v_activite_site
+                             *
+ERROR at line 1:
+ORA-00942: table or view "LANGUES"."V_ACTIVITE_SITE" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/
+
+
+--- Refus attendu : lecture seule (ORA-41900, missing UPDATE privilege)
+UPDATE langues.v_inscrits_site SET statut = 'ANNULEE' WHERE ROWNUM = 1
+               *
+ERROR at line 1:
+ORA-41900: missing UPDATE privilege on "LANGUES"."V_INSCRITS_SITE"
+Help: https://docs.oracle.com/error-help/db/ora-41900/
+
+
+
+##################################################################
+# 3. agent_tours (role_agent_site, site 3)
+##################################################################
+--- Même vue, même requête : il ne voit que le site 3
+
+   ID_SITE INSCRIPTIONS
+---------- ------------
+	 3	 162669
+
+1 row selected.
+
+--- La session 67 (Tours) est visible pour lui
+
+LIGNES_SESSION_TOURS
+--------------------
+		  13
+
+1 row selected.
+
+
+##################################################################
+# 4. direction (role_direction, tous les sites)
+##################################################################
+--- Les colonnes de sa vue : aucune donnée personnelle (ni nom, ni e-mail, ni id étudiant)
+ Name											   Null?    Type
+ ----------------------------------------------------------------------------------------- -------- ------------------------------------------------------------
+ ID_SITE										   NOT NULL NUMBER(4)
+ VILLE_SITE										   NOT NULL VARCHAR2(60 CHAR)
+ LANGUE 										   NOT NULL VARCHAR2(40 CHAR)
+ ID_SESSION										   NOT NULL NUMBER(8)
+ MOIS_SESSION											    DATE
+ JOUR_OPERATION 										    DATE
+ NB_PLACES										   NOT NULL NUMBER(3)
+ MONTANT										   NOT NULL NUMBER(9,2)
+ STATUT 										   NOT NULL VARCHAR2(10 CHAR)
+ DANS_UN_PARCOURS										    CHAR(1)
+
+--- Il voit les 3 sites : chiffre d'affaires confirmé par site (= C5)
+
+   ID_SITE VILLE_SIT CA_CONFIRME
+---------- --------- -----------
+	 2 Bordeaux	27333192
+	 3 Tours	56080982
+	 4 Angers	39082945
+
+3 rows selected.
+
+--- Refus attendu : pas de liste nominative (ORA-00942)
+SELECT nom, prenom FROM langues.v_inscrits_site WHERE ROWNUM = 1
+                                *
+ERROR at line 1:
+ORA-00942: table or view "LANGUES"."V_INSCRITS_SITE" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/
+
+
+SELECT COUNT(*) FROM langues.etudiant
+                             *
+ERROR at line 1:
+ORA-00942: table or view "LANGUES"."ETUDIANT" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/
+
+
+
+##################################################################
+# 5. Refus par défaut : un compte qui a le rôle mais aucun site ne voit rien
+#    (cas d'un agent qui quitte l'école : on retire sa ligne de COMPTE_SITE)
+##################################################################
+
+1 row deleted.
+
+
+Commit complete.
+
+
+ROLE
+--------------------------------------------------------------------------------------------------------------------------------
+ROLE_AGENT_SITE
+
+1 row selected.
+
+
+INSCRIPTIONS_VUES
+-----------------
+		0
+
+1 row selected.
+
+--- On remet agent_tours sur son site
+
+1 row created.
+
+
+Commit complete.
+
+
+COMPTE
+---------------
+LANGUES
+
+1 row selected.
+
