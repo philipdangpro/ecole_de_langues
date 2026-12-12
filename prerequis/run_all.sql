@@ -31,7 +31,7 @@ SPOOL run_all.log
 -- L6 : fragmentation par site, liens, vues globales
 @@../L6_distribution/10_distribution.sql
 -- Bonus : type objet avec héritage et méthode
-@@../bonus_objet/11_bonus_objet.sql
+@@../L9_livrable_optionnel/11_bonus_objet.sql
 
 -- Recompile ce qui a été invalidé en route (V_SESSION_OCCUPATION, après l'ajout
 -- de INSCRIPTION.id_site au L3), puis vérifie qu'aucun objet ne reste invalide.

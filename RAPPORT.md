@@ -178,7 +178,7 @@ Mesure écrite telle quelle : la même recommandation en SQL donne les mêmes 5 
 
 ## Bonus objet-relationnel
 
-`t_campus` (`NOT FINAL`, méthode `presenter()`), `t_site UNDER t_campus`, table objet `campus_objet`, requête avec `IS OF` / `TREAT` qui appelle la méthode : « Site Tours (Tours) », type `T_SITE` (`bonus_objet/11_bonus_objet.sql`). L'exemple reprend l'héritage réel du L1.
+`t_campus` (`NOT FINAL`, méthode `presenter()`), `t_site UNDER t_campus`, table objet `campus_objet`, requête avec `IS OF` / `TREAT` qui appelle la méthode : « Site Tours (Tours) », type `T_SITE` (`L9_livrable_optionnel/11_bonus_objet.sql`). L'exemple reprend l'héritage réel du L1.
 
 **Justification.** Plutôt qu'un exemple inventé, le bonus reprend l'héritage déjà présent dans le modèle (CAMPUS → SITE, L1). La méthode `presenter()` est définie une seule fois dans le type parent et héritée par le sous-type, ce qui montre l'intérêt de l'héritage dans une requête réelle.
 
