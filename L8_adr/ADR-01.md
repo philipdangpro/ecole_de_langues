@@ -1,6 +1,6 @@
 # ADR-01 · Répartir les données selon le site de la session
 
-Statut : accepté le 31/10/2026. Responsable : Baptiste.
+Statut : accepté le 31/10/2026.
 
 ## 1. Contexte et contrainte imposée
 

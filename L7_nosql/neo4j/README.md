@@ -1,6 +1,6 @@
 # Neo4j — L7 (besoin : recommandation)
 
-Responsable : Baptiste (avec Claude Code). Sortie de référence : `preuves/L7_neo4j.txt`.
+Sortie de référence : `preuves/L7_neo4j.txt`.
 
 **Besoin.** Proposer à un étudiant des sessions à venir de son site, choisies par les étudiants qui étaient dans les mêmes sessions que lui (« ils ont aussi choisi… »). On recommande des sessions et pas des langues : 60 % des étudiants ont déjà suivi les 6 langues. C'est le motif à deux sauts de l'atelier M4-7 : `moi -> session passée <- camarade -> session à venir`.
 

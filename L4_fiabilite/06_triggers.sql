@@ -1,7 +1,6 @@
 -- =====================================================================
 -- 06_triggers.sql
 -- Livrable : L4 · Fiabilité
--- Responsable : Baptiste (avec Claude Code)
 -- Attendu  : au moins 2 triggers, dont un journal d'audit
 -- Lancé par : prerequis/run_all.sql (ne pas changer l'ordre sans prévenir)
 --

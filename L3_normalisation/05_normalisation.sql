@@ -1,7 +1,6 @@
 -- =====================================================================
 -- 05_normalisation.sql
 -- Livrable : L3 · Normalisation
--- Responsable : Younes (analyse de départ, en Python), Baptiste (reprise en SQL)
 -- Attendu  : table des opérations à plat + dépendances fonctionnelles + décomposition
 --            + dénormalisation assumée. Explications : L3_normalisation/L3_normalisation.md
 -- Lancé par : prerequis/run_all.sql (ne pas changer l'ordre sans prévenir)
@@ -288,6 +287,7 @@ SELECT (SELECT COUNT(*) FROM r_inscription) AS nb_inscription,
        (SELECT COUNT(*) FROM (SELECT * FROM operation_a_plat MINUS SELECT * FROM rejointure))
                                             AS lignes_perdues
 FROM dual;
+
 -- Résultat : 354 855 inscriptions, 21 544 étudiants, 47 619 sessions, 3 campus,
 --            0 ligne inventée, 0 ligne perdue
 --   3 campus et non 4 : le siège n'a ni étudiant ni session, il n'apparaît donc dans

@@ -1,6 +1,6 @@
 // =====================================================================
 // L6_sharding.js : collection MongoDB shardée et preuve de la répartition
-// Livrable : L6 · Distribution · Responsable : Baptiste (avec Claude Code)
+// Livrable : L6 · Distribution
 //
 // Lancement (après L6_mesures.js, voir README.md) :
 //   docker exec mongos mongosh langues --quiet --file /tmp/L6_sharding.js

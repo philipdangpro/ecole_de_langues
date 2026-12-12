@@ -1,7 +1,6 @@
 -- =====================================================================
 -- 10_distribution.sql
 -- Livrable : L6 · Distribution
--- Responsable : Baptiste (avec Claude Code)
 -- Attendu  : fragmentation par site (schémas, db links, vues globales)
 -- Lancé par : prerequis/run_all.sql (ne pas changer l'ordre sans prévenir)
 --

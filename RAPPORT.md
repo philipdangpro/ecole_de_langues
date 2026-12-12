@@ -93,7 +93,6 @@ R5 : la forme d'école de la division a été arrêtée après 5 min (pas encore
 - **`montant` gardé** : D6 n'est vraie qu'au moment de l'opération. Le montant est le prix payé ce jour-là ; si le prix d'une session change ensuite, les anciennes inscriptions gardent leur montant, sinon le chiffre d'affaires passé (C5) changerait. C'est un fait historique, pas une copie. À l'insertion, le trigger du L4 le calcule.
 - **Opération groupée gardée dans INSCRIPTION** : une table OPERATION_GROUPEE ne contiendrait que l'étudiant et le statut, déjà présents sur chaque inscription (3 lignes par parcours en moyenne). Le tout ou rien est garanti par la transaction du package du L4, pas par une table. Et avec la fragmentation du L6, une table à part devrait vivre sur un seul site : chaque parcours multi-sites toucherait une base de plus. Limite assumée : D7 et D8 sont tenues par le package, pas par une contrainte ; contrôle par requête, 0 violation.
 
-Une première exploration en Python (Younes) est gardée dans `L3_normalisation/exploration_python/` ; elle n'est pas rejouable sur le kit et a été reprise en SQL.
 
 ## L4 · Fiabilité
 
@@ -188,13 +187,13 @@ Sans objet : la version révisée du sujet (24/10/2026) ne prévoit pas de deman
 
 ## ADR
 
-Les deux ADR sont reproduits ci-dessous (`L8_adr/`). Options non évidentes étudiées : `L8_adr/options_ADR.md`. Chacun repose sur nos mesures (L6, L7) et fixe sa contrainte imposée : ADR-01, « un site en panne ne doit bloquer ni les autres sites, ni les places » ; ADR-02, « au pic de la rentrée, Oracle doit rester libre pour les inscriptions ».
+Les deux ADR sont reproduits ci-dessous (`L8_adr/`). Chacun repose sur nos mesures (L6, L7) et fixe sa contrainte imposée : ADR-01, « un site en panne ne doit bloquer ni les autres sites, ni les places » ; ADR-02, « au pic de la rentrée, Oracle doit rester libre pour les inscriptions ».
 
 <!-- PARTIES GÉNÉRÉES -->
 
 ## ADR-01 · Répartir les données selon le site de la session
 
-Statut : accepté le 31/10/2026. Responsable : Baptiste.
+Statut : accepté le 31/10/2026.
 
 ### 1. Contexte et contrainte imposée
 
@@ -260,7 +259,7 @@ L3 (colonne `id_site`), L4 (parcours tout ou rien), L6 (`L6_distribution/10_dist
 
 ## ADR-02 · Rechercher un étudiant malgré les fautes avec Elasticsearch
 
-Statut : accepté le 31/10/2026. Responsable : Baptiste.
+Statut : accepté le 31/10/2026.
 
 ### 1. Contexte et contrainte imposée
 
@@ -332,7 +331,6 @@ L7 (`L7_nosql/elasticsearch/`), ADR-01 (localisation de l'étudiant), L5 (VPD).
 -- =====================================================================
 -- 03_valeurs_controle.sql
 -- Livrable : L2 · Valeurs de contrôle
--- Responsable : à définir
 -- Attendu  : une requête par valeur C1 à C9, avec le résultat obtenu en commentaire
 -- Lancé par : prerequis/run_all.sql (ne pas changer l'ordre sans prévenir)
 --

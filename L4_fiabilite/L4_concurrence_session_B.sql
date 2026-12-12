@@ -1,6 +1,5 @@
 -- =====================================================================
 -- L4 · Anomalie de concurrence : SESSION B
--- Responsable : Baptiste (avec Claude Code)
 -- À lancer à la main, en même temps que L4_concurrence_session_A.sql,
 -- dans deux connexions différentes. N'est PAS lancé par run_all.sql.
 -- Mode d'emploi et explication : en-tête de L4_concurrence_session_A.sql.
@@ -25,7 +24,6 @@ COMMIT;
 -- Résultat : 1 row inserted, Commit complete
 
 -- (ÉTAPES 5 et 6 : dans A)
-
 
 -- =====================================================================
 -- PARTIE 2 : LA CORRECTION

@@ -1,6 +1,5 @@
 -- =====================================================================
 -- L4 · Anomalie de concurrence : SESSION A
--- Responsable : Baptiste (avec Claude Code)
 -- À lancer à la main, en même temps que L4_concurrence_session_B.sql,
 -- dans deux connexions différentes. N'est PAS lancé par run_all.sql.
 --
@@ -62,6 +61,8 @@ SELECT pkg_parcours.places_restantes(900001) AS places_libres_vues_par_A FROM du
 INSERT INTO inscription (id_inscription, id_etudiant, id_session, date_operation, nb_places, montant, statut)
 VALUES (seq_inscription.NEXTVAL, 1, 900001, DATE '2027-01-10', 1, NULL, 'CONFIRMEE');
 -- Résultat : 1 row inserted
+
+SELECT id_inscription, id_etudiant, statut FROM inscription WHERE id_session = 900001;
 
 -- (ÉTAPE 4 : dans B)
 

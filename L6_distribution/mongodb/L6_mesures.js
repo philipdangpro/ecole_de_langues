@@ -1,7 +1,7 @@
 // =====================================================================
 // L6_mesures.js : mesurer la répartition des inscriptions AVANT de choisir la clé
 // de sharding.
-// Livrable : L6 · Distribution · Responsable : Baptiste (avec Claude Code)
+// Livrable : L6 · Distribution
 //
 // Lancement (voir README.md) :
 //   docker exec mongos mongosh langues --quiet --file /tmp/L6_mesures.js

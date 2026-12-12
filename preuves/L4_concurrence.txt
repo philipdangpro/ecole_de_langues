@@ -1,0 +1,260 @@
+Rejeu de L4_fiabilite/L4_concurrence_session_A.sql et _B.sql, le 29/10/2026, juste après run_all.sql.
+Les deux sessions sqlplus tournent en même temps ; des pauses (DBMS_SESSION.SLEEP) imposent l'ordre des étapes
+0-1 (A), 2 (B), 3 (A), 4 (B), 5-6-7 (A), 8 (B), 9 (A), 10 (B), 11-12 (A). Chaque étape affiche son heure.
+
+À lire :
+  - partie 1 (étape 5, session A) : session 900001, capacité 1, 2 places confirmées, sur_reservee = O
+  - partie 2 (étape 8, session B) : B commence à 17:30:05.38, reste bloqué sur le verrou, et ne reçoit
+    son refus ORA-20010 qu'à 17:30:08.24, juste après le COMMIT de A (étape 9, 17:30:08.23)
+  - étape 11 (A) : 1 place sur 1, plus de sur-réservation
+======================================================================
+################ SESSION A
+
+===== SESSION A, ETAPE 0
+
+ETAPE		HEURE
+--------------- -----------
+A debut etape 0 17:29:55.03
+
+1 row selected.
+
+0 rows deleted.
+
+0 rows deleted.
+
+1 row created.
+
+1 row created.
+
+Commit complete.
+
+===== SESSION A, ETAPE 1
+
+ETAPE		HEURE
+--------------- -----------
+A debut etape 1 17:29:55.10
+
+1 row selected.
+
+PLACES_LIBRES_VUES_PAR_A
+------------------------
+		       1
+
+1 row selected.
+
+ETAPE HEURE
+----- -----------
+A fin 17:29:55.11
+
+1 row selected.
+
+===== SESSION A, ETAPE 3
+
+ETAPE		HEURE
+--------------- -----------
+A debut etape 3 17:29:59.12
+
+1 row selected.
+
+1 row created.
+
+ETAPE HEURE
+----- -----------
+A fin 17:29:59.13
+
+1 row selected.
+
+===== SESSION A, ETAPE 5
+
+ETAPE		HEURE
+--------------- -----------
+A debut etape 5 17:30:03.13
+
+1 row selected.
+
+Commit complete.
+
+ID_SESSION   CAPACITE PLACES_CONFIRMEES S
+---------- ---------- ----------------- -
+    900001	    1		      2 O
+
+1 row selected.
+
+===== SESSION A, ETAPE 6
+
+ETAPE		HEURE
+--------------- -----------
+A debut etape 6 17:30:03.15
+
+1 row selected.
+
+2 rows deleted.
+
+Commit complete.
+
+===== SESSION A, ETAPE 7
+
+ETAPE		HEURE
+--------------- -----------
+A debut etape 7 17:30:03.19
+
+1 row selected.
+
+G
+--------
+G02673
+
+ETAPE HEURE
+----- -----------
+A fin 17:30:03.22
+
+1 row selected.
+
+===== SESSION A, ETAPE 9
+
+ETAPE		HEURE
+--------------- -----------
+A debut etape 9 17:30:08.23
+
+1 row selected.
+
+Commit complete.
+
+ETAPE HEURE
+----- -----------
+A fin 17:30:08.23
+
+1 row selected.
+
+===== SESSION A, ETAPE 11
+
+ETAPE		 HEURE
+---------------- -----------
+A debut etape 11 17:30:12.23
+
+1 row selected.
+
+ID_SESSION   CAPACITE PLACES_CONFIRMEES S
+---------- ---------- ----------------- -
+    900001	    1		      1 N
+    900002	   10		      1 N
+
+2 rows selected.
+
+  ID_AUDIT UTILISAT ACTION ID_INSCRIPTION ID_SESSION ID_ETUDIANT ID_GROUP NOUVEAU_S
+---------- -------- ------ -------------- ---------- ----------- -------- ---------
+	13 LANGUES  INSERT	   354867     900001	       1	  CONFIRMEE
+	14 LANGUES  INSERT	   354868     900001	       2	  CONFIRMEE
+	15 LANGUES  DELETE	   354868     900001	       2
+	16 LANGUES  DELETE	   354867     900001	       1
+	17 LANGUES  INSERT	   354869     900001	       1 G02673   CONFIRMEE
+	18 LANGUES  INSERT	   354870     900002	       1 G02673   CONFIRMEE
+
+6 rows selected.
+
+===== SESSION A, ETAPE 12
+
+ETAPE		 HEURE
+---------------- -----------
+A debut etape 12 17:30:12.28
+
+1 row selected.
+
+2 rows deleted.
+
+2 rows deleted.
+
+Commit complete.
+
+ETAPE HEURE
+----- -----------
+A fin 17:30:12.34
+
+1 row selected.
+
+################ SESSION B
+
+===== SESSION B, ETAPE 2
+
+ETAPE		HEURE
+--------------- -----------
+B debut etape 2 17:29:57.33
+
+1 row selected.
+
+PLACES_LIBRES_VUES_PAR_B
+------------------------
+		       1
+
+1 row selected.
+
+ETAPE HEURE
+----- -----------
+B fin 17:29:57.36
+
+1 row selected.
+
+===== SESSION B, ETAPE 4
+
+ETAPE		HEURE
+--------------- -----------
+B debut etape 4 17:30:01.36
+
+1 row selected.
+
+1 row created.
+
+Commit complete.
+
+ETAPE HEURE
+----- -----------
+B fin 17:30:01.38
+
+1 row selected.
+
+===== SESSION B, ETAPE 8
+
+ETAPE		HEURE
+--------------- -----------
+B debut etape 8 17:30:05.38
+
+1 row selected.
+
+BEGIN pkg_parcours.inscrire_parcours(2, t_liste_sessions(900001, 900002), p_date_operation => DATE '2027-01-10', p_id_groupe => :g); END;
+
+*
+ERROR at line 1:
+ORA-20010: Session 900001 : 0 place(s) libre(s) sur 1, 1 demandée(s) : parcours refusé, aucune inscription gardée (RG15)
+ORA-06512: at "LANGUES.PKG_PARCOURS", line 91
+ORA-06512: at "LANGUES.PKG_PARCOURS", line 71
+ORA-06512: at "LANGUES.PKG_PARCOURS", line 71
+ORA-06512: at line 1
+
+ETAPE HEURE
+----- -----------
+B fin 17:30:08.24
+
+1 row selected.
+
+===== SESSION B, ETAPE 10
+
+ETAPE		 HEURE
+---------------- -----------
+B debut etape 10 17:30:13.24
+
+1 row selected.
+
+Rollback complete.
+
+INSCRIPTIONS_DE_B
+-----------------
+		0
+
+1 row selected.
+
+ETAPE HEURE
+----- -----------
+B fin 17:30:13.27
+
+1 row selected.
+

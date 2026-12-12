@@ -1,7 +1,6 @@
 -- =====================================================================
 -- L7_oracle_comparaison.sql : la même recommandation écrite en SQL
 -- Livrable : L7 · NoSQL (moteur 2 : Neo4j)
--- Responsable : Baptiste (avec Claude Code)
 --
 -- À lancer en langues (après run_all.sql). Même question que L7_recommandation.cypher
 -- (Q1), pour vérifier que les deux moteurs donnent les mêmes sessions et comparer le

@@ -1,0 +1,666 @@
+Preuve L6 : panne du site d'Angers et reprise (sql/L6_panne_reprise.sql)
+Rejeu du 31/10/2026 sur le conteneur oracle-bdd, après run_all.sql.
+Sessions : [langues] = le siège, [system] = l'administrateur qui coupe puis rallume Angers.
+Résultat : 18 lignes OK, 0 ECHEC (dont redondance : 1c, 3h, 3i, 5e).
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Sat Oct 31 14:12:21 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Sat Oct 31 2026 14:11:05 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SQL> === [langues] étape 0 ===
+SQL> SQL> -- ÉTAPE 0 (langues) : préparation et état normal
+SQL> -- =====================================================================
+SQL> SET SERVEROUTPUT ON FORMAT WRAPPED
+SQL> SET DEFINE ON
+SQL> SET VERIFY OFF
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 100
+SQL> COLUMN ville FORMAT A10
+SQL> 
+SQL> COLUMN etu	NEW_VALUE etu
+SQL> COLUMN etu2	NEW_VALUE etu2
+SQL> COLUMN s2	     NEW_VALUE s2
+SQL> COLUMN s3	     NEW_VALUE s3
+SQL> COLUMN s4	     NEW_VALUE s4
+SQL> COLUMN s4_une	NEW_VALUE s4_une
+SQL> COLUMN s4_b	NEW_VALUE s4_b
+SQL> COLUMN id_debut NEW_VALUE id_debut
+SQL> 
+SQL> -- Deux étudiants de test : les deux plus anciens comptes
+SQL> SELECT MIN(id_etudiant) AS etu, MAX(id_etudiant) AS etu2
+  2  FROM  (SELECT id_etudiant FROM etudiant ORDER BY date_inscription, id_etudiant
+  3  	    FETCH FIRST 2 ROWS ONLY);
+
+       ETU	 ETU2
+---------- ----------
+      2141	 9330
+
+SQL> 
+SQL> -- Sessions de test, qui commencent après le 01/12/2026 (opérations datées du 30/11/2026) :
+SQL> --   s2, s3, s4 : une session de Bordeaux, Tours et Angers avec au moins 3 places libres ;
+SQL> --   s4_une     : une session d'Angers où il reste exactement 1 place ;
+SQL> --   s4_b	     : une autre session d'Angers, dont le siège corrige le prix pendant la panne.
+SQL> SELECT MIN(CASE WHEN id_site = 2 AND libres >= 3 THEN id_session END) AS s2,
+  2  	    MIN(CASE WHEN id_site = 3 AND libres >= 3 THEN id_session END) AS s3,
+  3  	    MIN(CASE WHEN id_site = 4 AND libres >= 3 THEN id_session END) AS s4,
+  4  	    MAX(CASE WHEN id_site = 4 AND libres  = 1 THEN id_session END) AS s4_une,
+  5  	    MAX(CASE WHEN id_site = 4 AND libres >= 3 THEN id_session END) AS s4_b
+  6  FROM  (SELECT o.id_site, o.id_session, o.capacite - o.places_confirmees AS libres
+  7  	    FROM   v_session_occupation o
+  8  	    JOIN   session_cours s ON s.id_session = o.id_session
+  9  	    WHERE  s.debut > DATE '2026-12-01');
+
+	S2	   S3	      S4     S4_UNE	  S4_B
+---------- ---------- ---------- ---------- ----------
+	17	   67	      25      44002	 47612
+
+SQL> 
+SQL> -- Les inscriptions de test auront un numéro >= id_debut (nettoyage de l'étape 6)
+SQL> SELECT seq_inscription.NEXTVAL AS id_debut FROM dual;
+
+  ID_DEBUT
+----------
+    354856
+
+SQL> 
+SQL> -- État normal : les trois sites répondent
+SQL> SELECT (SELECT COUNT(*) FROM inscription@lien_bordeaux) AS bordeaux,
+  2  	    (SELECT COUNT(*) FROM inscription@lien_tours)    AS tours,
+  3  	    (SELECT COUNT(*) FROM inscription@lien_angers)   AS angers,
+  4  	    (SELECT COUNT(*) FROM v_g_inscription)	     AS vue_globale
+  5  FROM dual;
+
+  BORDEAUX	TOURS	  ANGERS VUE_GLOBALE
+---------- ---------- ---------- -----------
+     78676     162669	  113113      354458
+
+SQL> -- Résultat attendu : 78 676 / 162 669 / 113 113, et 354 458 dans la vue globale
+SQL> 
+SQL> 
+SQL> -- =====================================================================
+SQL> === [langues] étape 1 ===
+SQL> SQL> -- ÉTAPE 1 (langues) : le parcours réparti en temps normal
+SQL> -- =====================================================================
+SQL> VARIABLE g1 VARCHAR2(10)
+SQL> VARIABLE g2 VARCHAR2(10)
+SQL> 
+SQL> -- 1a. Parcours sur les 3 sites : une transaction, trois bases modifiées.
+SQL> --     Au COMMIT, Oracle valide en deux phases : chaque site confirme qu'il est prêt,
+SQL> --     puis tous valident. Aucun site ne peut garder sa ligne si un autre a échoué.
+SQL> DECLARE
+  2  	 v_nb NUMBER;
+  3  BEGIN
+  4  	 pkg_reparti.inscrire_parcours(&etu, t_liste_sessions(&s2, &s3, &s4), 1,
+  5  				       DATE '2026-11-30', :g1);
+  6  	 COMMIT;
+  7  	 SELECT COUNT(DISTINCT id_site) INTO v_nb FROM v_g_inscription WHERE id_groupe = :g1;
+  8  	 DBMS_OUTPUT.PUT_LINE(CASE WHEN v_nb = 3 THEN 'OK   ' ELSE 'ECHEC' END
+  9  	     || ' 1a parcours ' || :g1 || ' validé sur ' || v_nb || ' site(s) (attendu 3)');
+ 10  END;
+ 11  /
+OK    1a parcours G02668 validé sur 3 site(s) (attendu 3)
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- Où sont les lignes du parcours : une dans chaque fragment
+SQL> SELECT 'Bordeaux' AS ville, id_inscription, id_session, id_groupe, montant
+  2  FROM   inscription@lien_bordeaux WHERE id_groupe = :g1
+  3  UNION ALL
+  4  SELECT 'Tours', id_inscription, id_session, id_groupe, montant
+  5  FROM   inscription@lien_tours	 WHERE id_groupe = :g1
+  6  UNION ALL
+  7  SELECT 'Angers', id_inscription, id_session, id_groupe, montant
+  8  FROM   inscription@lien_angers	 WHERE id_groupe = :g1;
+
+VILLE	   ID_INSCRIPTION ID_SESSION ID_GROUPE					 MONTANT
+---------- -------------- ---------- ---------------------------------------- ----------
+Bordeaux	   354857	  17 G02668					     460
+Tours		   354859	  67 G02668					     235
+Angers		   354858	  25 G02668					     408
+
+SQL> 
+SQL> -- 1b. Parcours refusé : 2 places demandées, il n'en reste qu'une à Angers (s4_une).
+SQL> --     La ligne de Tours, posée avant, doit disparaître aussi.
+SQL> DECLARE
+  2  	 v_avant NUMBER;
+  3  	 v_apres NUMBER;
+  4  BEGIN
+  5  	 SELECT COUNT(*) INTO v_avant FROM inscription@lien_tours;
+  6  	 BEGIN
+  7  	     pkg_reparti.inscrire_parcours(&etu, t_liste_sessions(&s3, &s4_une), 2,
+  8  					   DATE '2026-11-30', :g2);
+  9  	     COMMIT;
+ 10  	     DBMS_OUTPUT.PUT_LINE('ECHEC 1b le parcours aurait dû être refusé');
+ 11  	 EXCEPTION
+ 12  	     WHEN OTHERS THEN
+ 13  		 ROLLBACK;
+ 14  		 SELECT COUNT(*) INTO v_apres FROM inscription@lien_tours;
+ 15  		 DBMS_OUTPUT.PUT_LINE(CASE WHEN SQLCODE = -20021 AND v_avant = v_apres
+ 16  					   THEN 'OK   ' ELSE 'ECHEC' END
+ 17  		     || ' 1b refusé, Tours inchangé (' || v_avant || ' -> ' || v_apres || ') : '
+ 18  		     || SQLERRM);
+ 19  	 END;
+ 20  END;
+ 21  /
+OK    1b refusé, Tours inchangé (162670 -> 162670) : ORA-20021: Session 44002 : 1 place(s) libre(s) sur 10, 2 demandée(s) (RG15)
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- 1c. Consultation du catalogue d'Angers en temps normal : lue dans le site lui-même
+SQL> VARIABLE src VARCHAR2(10)
+SQL> BEGIN
+  2  	 pkg_reparti.consulter_sessions(4, DATE '2026-12-01', 3, :src);
+  3  	 DBMS_OUTPUT.PUT_LINE(CASE WHEN :src = 'SITE' THEN 'OK	 ' ELSE 'ECHEC' END
+  4  	     || ' 1c catalogue d''Angers lu dans : ' || :src || ' (attendu SITE)');
+  5  END;
+  6  /
+Sessions du site 4 lues dans : SITE
+  session 11286, 01/12/2026 08:30, Session allemand 11286, 16 places, 158.00 EUR
+  session 3926, 01/12/2026 09:45, Session FLE 3926, 12 places, 258.00 EUR
+  session 9209, 01/12/2026 09:45, Session FLE 9209, 16 places, 297.00 EUR
+OK    1c catalogue d'Angers lu dans : SITE (attendu SITE)
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> 
+SQL> -- =====================================================================
+SQL> === [system] étape 2 ===
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Sat Oct 31 14:13:01 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Sat Oct 31 2026 13:29:09 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SQL> SQL> -- ÉTAPE 2 (system) : PANNE du site d'Angers
+SQL> -- À lancer dans une feuille connectée en system / oracle.
+SQL> -- =====================================================================
+SQL> ALTER USER site_angers ACCOUNT LOCK;
+
+User altered.
+
+SQL> 
+SQL> -- coupe les sessions déjà ouvertes par le lien du siège
+SQL> BEGIN
+  2  	 FOR s IN (SELECT sid, serial# FROM v$session WHERE username = 'SITE_ANGERS') LOOP
+  3  	     EXECUTE IMMEDIATE 'ALTER SYSTEM KILL SESSION ''' || s.sid || ',' || s.serial#
+  4  			    || ''' IMMEDIATE';
+  5  	 END LOOP;
+  6  END;
+  7  /
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> 
+SQL> -- =====================================================================
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+=== [langues] étape 3 ===
+SQL> SQL> -- ÉTAPE 3 (langues) : pendant la panne
+SQL> -- =====================================================================
+SQL> 
+SQL> -- 3a. La vue globale ne répond plus, même pour une requête qui ne porte que sur Tours :
+SQL> --     Oracle ouvre les trois liens de la vue avant d'éliminer les branches inutiles.
+SQL> --     Lancée deux fois :
+SQL> --     - 1re fois : la session ouverte par le lien a été coupée pendant la panne
+SQL> --	 ORA-03150: end-of-file on communication channel for database link
+SQL> --	 ORA-02063: preceding line from LIEN_ANGERS
+SQL> --     - 2e fois : le lien essaie de se reconnecter, le site refuse
+SQL> --	 ORA-28000: The account is locked; login denied.
+SQL> --	 ORA-02063: preceding line from LIEN_ANGERS
+SQL> SELECT COUNT(*) FROM v_g_inscription WHERE id_site = 3;
+SELECT COUNT(*) FROM v_g_inscription WHERE id_site = 3
+                     *
+ERROR at line 1:
+ORA-03150: end-of-file on communication channel for database link
+ORA-02063: preceding line from LIEN_ANGERS
+ORA-02051: another session or branch in same transaction failed or finalized
+ORA-02063: preceding line from LIEN_TOURS
+ORA-02051: another session or branch in same transaction failed or finalized
+ORA-02063: preceding line from LIEN_BORDEAUX
+Help: https://docs.oracle.com/error-help/db/ora-03150/
+
+
+SQL> SELECT COUNT(*) FROM v_g_inscription WHERE id_site = 3;
+SELECT COUNT(*) FROM v_g_inscription WHERE id_site = 3
+                     *
+ERROR at line 1:
+ORA-28000: The account is locked; login denied.
+ORA-02063: preceding line from LIEN_ANGERS
+Help: https://docs.oracle.com/error-help/db/ora-28000/
+
+
+SQL> 
+SQL> -- 3c. Tours continue de travailler sur son propre fragment
+SQL> SELECT COUNT(*) AS inscriptions_tours, SUM(montant) AS ca_tours
+  2  FROM   inscription@lien_tours
+  3  WHERE  statut = 'CONFIRMEE';
+
+INSCRIPTIONS_TOURS   CA_TOURS
+------------------ ----------
+	    149659   56081217
+
+SQL> 
+SQL> -- 3d. Le coût de la fragmentation d'ETUDIANT : les inscriptions de Tours dont l'étudiant
+SQL> --     est rattaché à Angers. Tours sait qu'elles existent, mais ne peut plus afficher
+SQL> --     le nom de ces étudiants tant qu'Angers est en panne.
+SQL> SELECT COUNT(*) AS insc_tours_etudiant_angers,
+  2  	    COUNT(DISTINCT i.id_etudiant) AS etudiants_concernes
+  3  FROM   inscription@lien_tours i
+  4  JOIN   v_annuaire_etudiant a ON a.id_etudiant = i.id_etudiant
+  5  WHERE  a.id_site = 4;
+
+INSC_TOURS_ETUDIANT_ANGERS ETUDIANTS_CONCERNES
+-------------------------- -------------------
+		      4854		  3379
+
+SQL> 
+SQL> -- 3e. Un parcours qui passe par Angers est refusé EN ENTIER, Bordeaux n'est pas modifié
+SQL> DECLARE
+  2  	 v_avant NUMBER;
+  3  	 v_apres NUMBER;
+  4  	 v_g	 VARCHAR2(10);
+  5  BEGIN
+  6  	 SELECT COUNT(*) INTO v_avant FROM inscription@lien_bordeaux;
+  7  	 BEGIN
+  8  	     pkg_reparti.inscrire_parcours(&etu2, t_liste_sessions(&s2, &s4), 1,
+  9  					   DATE '2026-11-30', v_g);
+ 10  	     COMMIT;
+ 11  	     DBMS_OUTPUT.PUT_LINE('ECHEC 3e le parcours aurait dû être refusé');
+ 12  	 EXCEPTION
+ 13  	     WHEN OTHERS THEN
+ 14  		 ROLLBACK;
+ 15  		 SELECT COUNT(*) INTO v_apres FROM inscription@lien_bordeaux;
+ 16  		 DBMS_OUTPUT.PUT_LINE(CASE WHEN SQLCODE = -20020 AND v_avant = v_apres
+ 17  					   THEN 'OK   ' ELSE 'ECHEC' END
+ 18  		     || ' 3e refusé, Bordeaux inchangé (' || v_avant || ' -> ' || v_apres || ')');
+ 19  		 DBMS_OUTPUT.PUT_LINE('      ' || SQLERRM);
+ 20  	 END;
+ 21  END;
+ 22  /
+OK    3e refusé, Bordeaux inchangé (78677 -> 78677)
+      ORA-20020: Site 4 injoignable : parcours refusé en entier, aucun site modifié (ORA-28000: The account is locked; login denied.)
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- 3f. Un parcours entre Bordeaux et Tours passe : la panne d'Angers ne les bloque pas
+SQL> DECLARE
+  2  	 v_g VARCHAR2(10);
+  3  BEGIN
+  4  	 pkg_reparti.inscrire_parcours(&etu2, t_liste_sessions(&s2, &s3), 1,
+  5  				       DATE '2026-11-30', v_g);
+  6  	 COMMIT;
+  7  	 DBMS_OUTPUT.PUT_LINE(CASE WHEN v_g IS NOT NULL THEN 'OK   ' ELSE 'ECHEC' END
+  8  	     || ' 3f parcours ' || v_g || ' Bordeaux + Tours validé pendant la panne d''Angers');
+  9  END;
+ 10  /
+OK    3f parcours G02671 Bordeaux + Tours validé pendant la panne d'Angers
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- 3g. Trois inscriptions simples à Angers : mises en attente au siège.
+SQL> --     Les deux premières visent s4_une, où il ne reste qu'une place : le siège ne peut
+SQL> --     pas le vérifier pendant la panne, la reprise devra trancher.
+SQL> DECLARE
+  2  	 v_id	NUMBER;
+  3  	 v_etat VARCHAR2(10);
+  4  	 PROCEDURE essai (p_etu NUMBER, p_session NUMBER, p_nom VARCHAR2) IS
+  5  	 BEGIN
+  6  	     pkg_reparti.inscrire(p_etu, p_session, 1, DATE '2026-11-30', v_id, v_etat);
+  7  	     DBMS_OUTPUT.PUT_LINE(CASE WHEN v_etat = 'EN_ATTENTE' THEN 'OK   ' ELSE 'ECHEC' END
+  8  		 || ' ' || p_nom || ' étudiant ' || p_etu || ', session ' || p_session
+  9  		 || ' : ' || v_etat || ' (inscription ' || v_id || ')');
+ 10  	 END;
+ 11  BEGIN
+ 12  	 essai(&etu,  &s4_une, '3g-1');
+ 13  	 essai(&etu2, &s4_une, '3g-2');
+ 14  	 essai(&etu,  &s4,     '3g-3');
+ 15  	 COMMIT;
+ 16  END;
+ 17  /
+OK    3g-1 étudiant 2141, session 44002 : EN_ATTENTE (inscription 354866)
+OK    3g-2 étudiant 9330, session 44002 : EN_ATTENTE (inscription 354867)
+OK    3g-3 étudiant 2141, session 25 : EN_ATTENTE (inscription 354868)
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> COLUMN motif FORMAT A60
+SQL> SELECT id_attente, id_site, id_inscription, id_etudiant, id_session, etat, motif
+  2  FROM   operation_en_attente
+  3  ORDER BY id_attente;
+
+ID_ATTENTE    ID_SITE ID_INSCRIPTION ID_ETUDIANT ID_SESSION ETAT				     MOTIF
+---------- ---------- -------------- ----------- ---------- ---------------------------------------- ------------------------------------------------------------
+	 1	    4	      354866	    2141      44002 EN_ATTENTE				     ORA-28000: The account is locked; login denied.
+	 2	    4	      354867	    9330      44002 EN_ATTENTE				     ORA-28000: The account is locked; login denied.
+	 3	    4	      354868	    2141	 25 EN_ATTENTE				     ORA-28000: The account is locked; login denied.
+
+SQL> 
+SQL> -- 3h. Bascule : le catalogue d'Angers reste consultable, lu dans la copie du siège
+SQL> BEGIN
+  2  	 pkg_reparti.consulter_sessions(4, DATE '2026-12-01', 3, :src);
+  3  	 DBMS_OUTPUT.PUT_LINE(CASE WHEN :src = 'REPLIQUE' THEN 'OK   ' ELSE 'ECHEC' END
+  4  	     || ' 3h catalogue d''Angers lu dans : ' || :src || ' (attendu REPLIQUE)');
+  5  END;
+  6  /
+Site 4 injoignable : ORA-28000: The account is locked; login denied.
+Bascule sur la copie du siège (SESSION_REPLIQUE)
+Sessions du site 4 lues dans : REPLIQUE
+  session 11286, 01/12/2026 08:30, Session allemand 11286, 16 places, 158.00 EUR
+  session 3926, 01/12/2026 09:45, Session FLE 3926, 12 places, 258.00 EUR
+  session 9209, 01/12/2026 09:45, Session FLE 9209, 16 places, 297.00 EUR
+OK    3h catalogue d'Angers lu dans : REPLIQUE (attendu REPLIQUE)
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- 3i. Pendant la panne, le siège corrige le prix d'une session d'Angers dans la copie
+SQL> --     (la seule qu'il peut atteindre). Angers ne le sait pas encore.
+SQL> DECLARE
+  2  	 v_nb NUMBER;
+  3  BEGIN
+  4  	 UPDATE session_replique
+  5  	 SET	prix_unitaire = prix_unitaire + 10, derniere_maj = SYSTIMESTAMP
+  6  	 WHERE	id_session = &s4_b;
+  7  	 v_nb := SQL%ROWCOUNT;
+  8  	 COMMIT;
+  9  	 DBMS_OUTPUT.PUT_LINE(CASE WHEN v_nb = 1 THEN 'OK   ' ELSE 'ECHEC' END
+ 10  	     || ' 3i prix de la session ' || &s4_b || ' corrigé (+10) dans la copie du siège');
+ 11  END;
+ 12  /
+OK    3i prix de la session 47612 corrigé (+10) dans la copie du siège
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> 
+SQL> -- =====================================================================
+SQL> === [system] étape 4 ===
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Sat Oct 31 14:13:41 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Sat Oct 31 2026 14:13:01 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SQL> SQL> -- ÉTAPE 4 (system) : REPRISE du site d'Angers
+SQL> -- À lancer dans la feuille system.
+SQL> -- =====================================================================
+SQL> ALTER USER site_angers ACCOUNT UNLOCK;
+
+User altered.
+
+SQL> 
+SQL> 
+SQL> -- =====================================================================
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+=== [langues] étape 5 ===
+SQL> SQL> -- ÉTAPE 5 (langues) : reprise et resynchronisation
+SQL> -- =====================================================================
+SQL> 
+SQL> -- 5a. Angers répond de nouveau
+SQL> SELECT COUNT(*) AS inscriptions_angers FROM inscription@lien_angers;
+
+INSCRIPTIONS_ANGERS
+-------------------
+	     113114
+
+SQL> 
+SQL> -- 5b. Rejeu des opérations en attente, dans l'ordre d'arrivée
+SQL> BEGIN
+  2  	 pkg_reparti.rejouer_attente(4);
+  3  	 COMMIT;
+  4  END;
+  5  /
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> SELECT id_attente, id_inscription, id_etudiant, id_session, etat, motif
+  2  FROM   operation_en_attente
+  3  ORDER BY id_attente;
+
+ID_ATTENTE ID_INSCRIPTION ID_ETUDIANT ID_SESSION ETAT					  MOTIF
+---------- -------------- ----------- ---------- ---------------------------------------- ------------------------------------------------------------
+	 1	   354866	 2141	   44002 REJOUEE
+	 2	   354867	 9330	   44002 REFUSEE				  ORA-20021: Session 44002 : 0 place(s) libre(s) sur 10, 1 dem
+                                                                                          andée(s) (RG15)
+
+	 3	   354868	 2141	      25 REJOUEE
+
+SQL> -- Résultat attendu : 3g-1 REJOUEE, 3g-2 REFUSEE (plus de place), 3g-3 REJOUEE
+SQL> 
+SQL> -- 5c. Contrôles de la reprise
+SQL> DECLARE
+  2  	 v_rejouees  NUMBER;
+  3  	 v_refusees  NUMBER;
+  4  	 v_presentes NUMBER;
+  5  	 v_capacite  NUMBER;
+  6  	 v_occupees  NUMBER;
+  7  	 v_global    NUMBER;
+  8  BEGIN
+  9  	 SELECT COUNT(CASE WHEN etat = 'REJOUEE' THEN 1 END),
+ 10  		COUNT(CASE WHEN etat = 'REFUSEE' THEN 1 END)
+ 11  	 INTO	v_rejouees, v_refusees
+ 12  	 FROM	operation_en_attente;
+ 13  
+ 14  	 -- les opérations rejouées sont bien dans le fragment d'Angers
+ 15  	 SELECT COUNT(*) INTO v_presentes
+ 16  	 FROM	inscription@lien_angers
+ 17  	 WHERE	id_inscription IN (SELECT id_inscription FROM operation_en_attente
+ 18  				   WHERE etat = 'REJOUEE');
+ 19  
+ 20  	 -- la session à une place n'est pas sur-réservée
+ 21  	 SELECT capacite INTO v_capacite FROM session_cours@lien_angers WHERE id_session = &s4_une;
+ 22  	 SELECT SUM(nb_places) INTO v_occupees FROM inscription@lien_angers
+ 23  	 WHERE	id_session = &s4_une AND statut = 'CONFIRMEE';
+ 24  
+ 25  	 SELECT COUNT(*) INTO v_global FROM v_g_inscription;
+ 26  
+ 27  	 DBMS_OUTPUT.PUT_LINE(CASE WHEN v_rejouees = 2 AND v_refusees = 1 THEN 'OK   ' ELSE 'ECHEC' END
+ 28  	     || ' 5c ' || v_rejouees || ' rejouée(s), ' || v_refusees || ' refusée(s) (attendu 2 et 1)');
+ 29  	 DBMS_OUTPUT.PUT_LINE(CASE WHEN v_presentes = v_rejouees THEN 'OK   ' ELSE 'ECHEC' END
+ 30  	     || ' 5c ' || v_presentes || ' opération(s) rejouée(s) présente(s) à Angers');
+ 31  	 DBMS_OUTPUT.PUT_LINE(CASE WHEN v_occupees <= v_capacite THEN 'OK   ' ELSE 'ECHEC' END
+ 32  	     || ' 5c session ' || &s4_une || ' : ' || v_occupees || ' place(s) pour '
+ 33  	     || v_capacite || ', pas de sur-réservation');
+ 34  	 -- 354 458 + 3 (parcours 1a) + 2 (parcours 3f) + 2 (rejouées)
+ 35  	 DBMS_OUTPUT.PUT_LINE(CASE WHEN v_global = 354458 + 7 THEN 'OK	 ' ELSE 'ECHEC' END
+ 36  	     || ' 5c vue globale de nouveau disponible : ' || v_global || ' inscriptions');
+ 37  END;
+ 38  /
+OK    5c 2 rejouée(s), 1 refusée(s) (attendu 2 et 1)
+OK    5c 2 opération(s) rejouée(s) présente(s) à Angers
+OK    5c session 44002 : 10 place(s) pour 10, pas de sur-réservation
+OK    5c vue globale de nouveau disponible : 354465 inscriptions
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- 5d. Conflit (Lab 5, partie 6) : la même session s4 est modifiée des deux côtés.
+SQL> --     D'abord le siège, dans la copie : capacité + 5 ;
+SQL> --     puis Angers, dans son fragment, juste après : capacité + 2.
+SQL> --     Chaque modification met à jour derniere_maj.
+SQL> UPDATE session_replique
+  2  SET    capacite = capacite + 5, derniere_maj = SYSTIMESTAMP
+  3  WHERE  id_session = &s4;
+
+1 row updated.
+
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> 
+SQL> UPDATE session_cours@lien_angers
+  2  SET    capacite = capacite + 2, derniere_maj = SYSTIMESTAMP
+  3  WHERE  id_session = &s4;
+
+1 row updated.
+
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> 
+SQL> -- Quelle version est la plus récente ? (requête du Lab 5, partie 6.3)
+SQL> -- s4 : modifiée des deux côtés, Angers en dernier ; s4_b : modifiée seulement au siège
+SQL> COLUMN source FORMAT A14
+SQL> COLUMN derniere_maj FORMAT A28
+SQL> SELECT 'Site Angers' AS source, id_session, capacite, prix_unitaire, derniere_maj
+  2  FROM   session_cours@lien_angers WHERE id_session IN (&s4, &s4_b)
+  3  UNION ALL
+  4  SELECT 'Copie siège', id_session, capacite, prix_unitaire, derniere_maj
+  5  FROM   session_replique	     WHERE id_session IN (&s4, &s4_b)
+  6  ORDER BY id_session, derniere_maj DESC;
+
+SOURCE	       ID_SESSION   CAPACITE PRIX_UNITAIRE DERNIERE_MAJ
+-------------- ---------- ---------- ------------- ----------------------------
+Site Angers	       25	  10	       408 31-OCT-26 02.13.41.547751 PM
+Copie siège            25         13           408 31-OCT-26 02.13.41.537312 PM
+Copie siège         47612         11           473 31-OCT-26 02.13.01.790632 PM
+Site Angers	    47612	  11	       463 31-OCT-26 02.12.05.453291 PM
+
+SQL> 
+SQL> -- 5e. Resynchronisation : le dernier écrivain gagne, dans les deux sens
+SQL> --     - s4   : Angers a écrit en dernier, sa capacité (+2) est recopiée au siège ;
+SQL> --     - s4_b : seul le siège l'a modifiée, son prix (+10) est recopié à Angers.
+SQL> --     Le siège et Angers sont modifiés dans la même transaction (validation à deux phases).
+SQL> DECLARE
+  2  	 v_vers_site	 NUMBER;
+  3  	 v_vers_replique NUMBER;
+  4  	 v_cap_ref	 NUMBER;
+  5  	 v_prix_ref	 NUMBER;
+  6  	 v_cap_copie	 NUMBER;
+  7  	 v_prix_angers	 NUMBER;
+  8  	 v_ecarts	 NUMBER;
+  9  BEGIN
+ 10  	 pkg_reparti.synchroniser_replique(4, v_vers_site, v_vers_replique);
+ 11  	 COMMIT;
+ 12  
+ 13  	 -- valeurs d'origine, dans la table centrale (non modifiée par le scénario)
+ 14  	 SELECT capacite      INTO v_cap_ref  FROM session_cours WHERE id_session = &s4;
+ 15  	 SELECT prix_unitaire INTO v_prix_ref FROM session_cours WHERE id_session = &s4_b;
+ 16  	 SELECT capacite      INTO v_cap_copie	 FROM session_replique		WHERE id_session = &s4;
+ 17  	 SELECT prix_unitaire INTO v_prix_angers FROM session_cours@lien_angers WHERE id_session = &s4_b;
+ 18  
+ 19  	 SELECT COUNT(*) INTO v_ecarts
+ 20  	 FROM  (SELECT id_session, libelle, id_categorie, id_campus, debut,
+ 21  		       duree_minutes, capacite, prix_unitaire, derniere_maj
+ 22  		FROM   session_cours@lien_angers
+ 23  		MINUS  SELECT * FROM session_replique);
+ 24  
+ 25  	 DBMS_OUTPUT.PUT_LINE(CASE WHEN v_vers_site = 1 AND v_vers_replique = 1 THEN 'OK   ' ELSE 'ECHEC' END
+ 26  	     || ' 5e ' || v_vers_site || ' ligne(s) copie -> Angers, ' || v_vers_replique
+ 27  	     || ' ligne(s) Angers -> copie (attendu 1 et 1)');
+ 28  	 DBMS_OUTPUT.PUT_LINE(CASE WHEN v_cap_copie = v_cap_ref + 2 THEN 'OK   ' ELSE 'ECHEC' END
+ 29  	     || ' 5e conflit sur ' || &s4 || ' : capacité ' || v_cap_copie || ' (+2 d''Angers, '
+ 30  	     || 'le dernier écrivain gagne ; le +5 du siège est écrasé)');
+ 31  	 DBMS_OUTPUT.PUT_LINE(CASE WHEN v_prix_angers = v_prix_ref + 10 THEN 'OK   ' ELSE 'ECHEC' END
+ 32  	     || ' 5e prix corrigé pendant la panne arrivé à Angers : ' || v_prix_angers
+ 33  	     || ' (' || v_prix_ref || ' + 10)');
+ 34  	 DBMS_OUTPUT.PUT_LINE(CASE WHEN v_ecarts = 0 THEN 'OK	' ELSE 'ECHEC' END
+ 35  	     || ' 5e copie et site identiques : ' || v_ecarts || ' écart');
+ 36  END;
+ 37  /
+OK    5e 1 ligne(s) copie -> Angers, 1 ligne(s) Angers -> copie (attendu 1 et 1)
+OK    5e conflit sur 25 : capacité 10 (+2 d'Angers, le dernier écrivain gagne ; le +5 du siège est écrasé)
+OK    5e prix corrigé pendant la panne arrivé à Angers : 473 (463 + 10)
+OK    5e copie et site identiques : 0 écart
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> 
+SQL> -- =====================================================================
+SQL> === [langues] étape 6 ===
+SQL> SQL> -- ÉTAPE 6 (langues) : nettoyage, retour à l'état de run_all.sql
+SQL> -- =====================================================================
+SQL> DELETE FROM inscription@lien_bordeaux WHERE id_inscription >= &id_debut;
+
+2 rows deleted.
+
+SQL> DELETE FROM inscription@lien_tours    WHERE id_inscription >= &id_debut;
+
+2 rows deleted.
+
+SQL> DELETE FROM inscription@lien_angers   WHERE id_inscription >= &id_debut;
+
+3 rows deleted.
+
+SQL> DELETE FROM operation_en_attente;
+
+3 rows deleted.
+
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> 
+SQL> SELECT COUNT(*) AS inscriptions_vue_globale FROM v_g_inscription;
+
+INSCRIPTIONS_VUE_GLOBALE
+------------------------
+		  354458
+
+SQL> -- Résultat attendu : 354 458, comme la table centrale
+SQL> 
+SQL> -- Sessions s4 et s4_b remises à leurs valeurs d'origine à Angers, puis copie resynchronisée
+SQL> DECLARE
+  2  	 v_vers_site	 NUMBER;
+  3  	 v_vers_replique NUMBER;
+  4  	 v_ecarts	 NUMBER;
+  5  BEGIN
+  6  	 FOR c IN (SELECT id_session, capacite, prix_unitaire FROM session_cours
+  7  		   WHERE  id_session IN (&s4, &s4_b)) LOOP
+  8  	     UPDATE session_cours@lien_angers
+  9  	     SET    capacite = c.capacite, prix_unitaire = c.prix_unitaire,
+ 10  		    derniere_maj = SYSTIMESTAMP
+ 11  	     WHERE  id_session = c.id_session;
+ 12  	 END LOOP;
+ 13  	 pkg_reparti.synchroniser_replique(4, v_vers_site, v_vers_replique);
+ 14  	 COMMIT;
+ 15  
+ 16  	 SELECT COUNT(*) INTO v_ecarts
+ 17  	 FROM  (SELECT id_session, libelle, id_categorie, id_campus, debut,
+ 18  		       duree_minutes, capacite, prix_unitaire
+ 19  		FROM   session_cours WHERE id_campus = 4
+ 20  		MINUS  SELECT id_session, libelle, id_categorie, id_campus, debut,
+ 21  			      duree_minutes, capacite, prix_unitaire
+ 22  		       FROM   session_replique);
+ 23  	 DBMS_OUTPUT.PUT_LINE('Copie du siège = table centrale pour Angers : ' || v_ecarts
+ 24  	     || ' écart (attendu 0)');
+ 25  END;
+ 26  /
+Copie du siège = table centrale pour Angers : 0 écart (attendu 0)
+
+PL/SQL procedure successfully completed.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

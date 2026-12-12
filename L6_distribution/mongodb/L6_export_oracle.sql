@@ -1,7 +1,6 @@
 -- =====================================================================
 -- L6_export_oracle.sql : export des inscriptions valides pour MongoDB
 -- Livrable : L6 · Distribution (collection MongoDB shardée)
--- Responsable : Baptiste (avec Claude Code)
 --
 -- À lancer en langues, dans le conteneur Oracle, APRÈS run_all.sql (voir README.md
 -- de ce dossier) : on part des données nettoyées par le L2 (doublons d'étudiants fusionnés,

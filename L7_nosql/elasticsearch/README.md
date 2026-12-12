@@ -1,6 +1,6 @@
 # Elasticsearch — L7 (besoin : recherche)
 
-Responsable : Baptiste (avec Claude Code). Sortie de référence : `preuves/L7_elasticsearch.txt`.
+Sortie de référence : `preuves/L7_elasticsearch.txt`.
 
 **Besoin.** À l'accueil ou au téléphone, l'agent retrouve un étudiant à partir de ce qu'il entend : un nom mal orthographié, un prénom sans accent. Oracle compare des caractères : « Betrand Leo » donne 0 résultat. Elasticsearch tolère les fautes (`fuzziness`), ignore les accents (analyseur `asciifolding`) et classe les réponses : les 15 Léo Bertrand arrivent en tête.
 

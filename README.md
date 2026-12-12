@@ -91,12 +91,12 @@ Le kit demande de lancer un moteur NoSQL à la fois (`docker compose --profile e
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | L1       | `L1_modele/L1_modele.md` (16 règles de gestion, E/A, relationnel), `L1_modele/L1_schema_relationnel.md`, `L1_modele/modele E_A.png`                                             |
 | L2       | `L2_chargement_requetes/L2_chargement_requetes.md`, `L2_chargement_requetes/03_valeurs_controle.sql`, `L2_chargement_requetes/04_requetes_metier.sql`                           |
-| L3       | `L3_normalisation/L3_normalisation.md` (version SQL, rejouable) ; exploration Python initiale (Younes) dans `L3_normalisation/exploration_python/`                              |
+| L3       | `L3_normalisation/L3_normalisation.md` (version SQL, rejouable)                              |
 | L4       | `L4_fiabilite/` (triggers, package, tests, concurrence)                                                                                                                         |
 | L5       | `L5_perf_et_securite/` (performance, sécurité, preuve par compte)                                                                                                               |
 | L6       | `L6_distribution/` (fragmentation, panne et reprise), `L6_distribution/mongodb/` (MongoDB shardé) ; `L6_distribution/L6_distribution.md` (mesures, panne, MongoDB, CAP / PACELC, RGPD) |
 | L7       | `L7_nosql/`                                                                                                                                                                     |
-| L8       | `L8_adr/ADR-01.md`, `L8_adr/ADR-02.md`, `L8_adr/options_ADR.md`                                                                                                                 |
+| L8       | `L8_adr/ADR-01.md`, `L8_adr/ADR-02.md`                                                                                                                 |
 | Bonus    | `L9_livrable_optionnel/11_bonus_objet.sql` (type `t_campus`, sous-type `t_site`, méthode, requête)                                                                              |
 | Rapport  | `RAPPORT.md`                                                                                                                                                                    |
 
