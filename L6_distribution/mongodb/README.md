@@ -1,6 +1,6 @@
 # MongoDB shardé — L6
 
-Responsable : Baptiste (avec Claude Code). Explications et choix : `L6_distribution/L6_distribution.md`.
+Explications et choix : `L6_distribution/L6_distribution.md`.
 Sortie de référence de toutes les étapes : `preuves/L6_mongodb.txt`.
 
 ## Ce qu'il y a ici

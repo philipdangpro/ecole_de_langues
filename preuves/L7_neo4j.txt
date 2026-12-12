@@ -1,0 +1,184 @@
+Preuve L7 : Neo4j, recommandation de sessions (nosql/neo4j/)
+Rejeu du 31/10/2026 : Neo4j 5.26 Community du kit, après run_all.sql, sur un graphe déjà rempli (l'import le vide d'abord). Étapes du README, dans l'ordre.
+
+##### Étape 1 : export depuis Oracle (ordres Cypher)
+85 ordres Cypher
+
+##### Étape 3a : import (cypher-shell -f /tmp/graphe_neo4j.cypher)
+Import terminé en 26 s, sans erreur
+
+##### Étape 3b : L7_recommandation.cypher
++------------------------------------------------+
+| etudiants | sessions | inscriptions_confirmees |
++------------------------------------------------+
+| 21471     | 47619    | 326469                  |
++------------------------------------------------+
+
+1 row
+ready to start consuming query after 703 ms, results consumed after another 148 ms
++-----------------------------------------------------+
+| session | langue     | debut            | camarades |
++-----------------------------------------------------+
+| 47540   | "allemand" | 2026-11-17T13:15 | 2         |
+| 4372    | "chinois"  | 2026-11-18T12:15 | 2         |
+| 43684   | "italien"  | 2026-11-25T14:45 | 2         |
+| 36019   | "FLE"      | 2026-12-01T08:45 | 2         |
+| 18242   | "espagnol" | 2026-12-02T16:00 | 2         |
++-----------------------------------------------------+
+
+5 rows
+ready to start consuming query after 1109 ms, results consumed after another 101 ms
++-----------------------------------------------------+
+| session | langue     | debut            | camarades |
++-----------------------------------------------------+
+| 47540   | "allemand" | 2026-11-17T13:15 | 2         |
+| 4372    | "chinois"  | 2026-11-18T12:15 | 2         |
+| 43684   | "italien"  | 2026-11-25T14:45 | 2         |
+| 36019   | "FLE"      | 2026-12-01T08:45 | 2         |
+| 18242   | "espagnol" | 2026-12-02T16:00 | 2         |
++-----------------------------------------------------+
+
++-------------------------------------------------------------------------------------------------+
+| Plan      | Statement   | Version | Planner | Runtime   | Time | DbHits | Rows | Memory (Bytes) |
++-------------------------------------------------------------------------------------------------+
+| "PROFILE" | "READ_ONLY" | "5"     | "COST"  | "SLOTTED" | 236  | 5193   | 5    | 46800          |
++-------------------------------------------------------------------------------------------------+
+
+
+Cypher 5
+
+Planner COST
+
+Runtime SLOTTED
+
+Runtime version 5.26.32
+
++----------------------+----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| Operator             | Id | Details                                                                                              | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by                             |
++----------------------+----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| +ProduceResults      |  0 | session, langue, debut, camarades                                                                    |              3 |    5 |       0 |              0 |                    0/0 |                                        |
+| |                    +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+                                        |
+| +Top                 |  1 | camarades DESC, debut ASC, session ASC LIMIT 5                                                       |              3 |    5 |       0 |           1776 |                    0/0 | camarades DESC, debut ASC, session ASC |
+| |                    +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| +EagerAggregation    |  2 | cache[reco.id] AS session, cache[reco.langue] AS langue, cache[reco.debut] AS debut, count(DISTINCT  |              3 |   80 |       0 |          46344 |                    0/0 |                                        |
+| |                    |    | camarade) AS camarades                                                                               |                |      |         |                |                        |                                        |
+| |                    +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| +CacheProperties     |  3 | cache[reco.id], cache[reco.langue]                                                                   |              8 |   87 |     174 |                |                    0/0 |                                        |
+| |                    +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| +AntiSemiApply       |  4 |                                                                                                      |              8 |   87 |       0 |                |                    0/0 |                                        |
+| |\                   +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| | +Expand(Into)      |  5 | (moi)-[anon_3:INSCRIT]->(reco)                                                                       |              0 |    0 |     888 |            904 |                    0/0 |                                        |
+| | |                  +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| | +Argument          |  6 | moi, reco                                                                                            |              8 |   87 |       0 |                |                    0/0 |                                        |
+| |                    +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| +Filter              |  7 | NOT anon_2 = anon_1 AND NOT anon_2 = anon_0 AND reco.id_site = cache[moi.id_site] AND cache[reco.deb |              8 |   87 |    2385 |              0 |                    0/0 |                                        |
+| |                    |    | ut] >= RuntimeConstant(localdatetime($autostring_2)) AND reco:Session                                |                |      |         |                |                        |                                        |
+| |                    +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| +Expand(All)         |  8 | (camarade)-[anon_2:INSCRIT]->(reco)                                                                  |            424 | 1430 |    1514 |                |                    0/0 |                                        |
+| |                    +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| +Filter              |  9 | NOT camarade = moi AND NOT anon_1 = anon_0 AND camarade:Etudiant                                     |             28 |   84 |      84 |                |                    0/0 |                                        |
+| |                    +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| +Expand(All)         | 10 | (passee)<-[anon_1:INSCRIT]-(camarade)                                                                |             31 |   95 |     106 |                |                    0/0 |                                        |
+| |                    +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| +Filter              | 11 | passee.debut < RuntimeConstant(localdatetime($autostring_1)) AND passee:Session                      |              5 |   11 |      25 |              0 |                    0/0 |                                        |
+| |                    +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| +Expand(All)         | 12 | (moi)-[anon_0:INSCRIT]->(passee)                                                                     |             15 |   13 |      14 |                |                    0/0 |                                        |
+| |                    +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| +CacheProperties     | 13 | cache[moi.id_site]                                                                                   |              1 |    1 |       1 |                |                    0/0 |                                        |
+| |                    +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+| +NodeUniqueIndexSeek | 14 | UNIQUE moi:Etudiant(id) WHERE id = $autoint_0                                                        |              1 |    1 |       2 |                |                    0/0 |                                        |
++----------------------+----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------------------------------+
+
+Total database accesses: 5193, total allocated memory: 46800
+
+5 rows
+ready to start consuming query after 125 ms, results consumed after another 111 ms
+
+##### Étape 4 : L7_oracle_comparaison.sql (la même recommandation en SQL)
+
+SESSION_ID LANGUE     DEBUT		  CAMARADES
+---------- ---------- ------------------ ----------
+     47540 allemand   17-NOV-26 		  2
+      4372 chinois    18-NOV-26 		  2
+     43684 italien    25-NOV-26 		  2
+     36019 FLE	      01-DEC-26 		  2
+     18242 espagnol   02-DEC-26 		  2
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID	ch3z0pzwv9rzt, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS L7_RECO */	    reco.id_session AS
+session_id, c.libelle AS langue, reco.debut,	    COUNT(DISTINCT
+cam.id_etudiant) AS camarades FROM   etudiant	   moi JOIN
+inscription   i_moi  ON i_moi.id_etudiant = moi.id_etudiant AND
+i_moi.statut = 'CONFIRMEE' JOIN   session_cours passee ON
+passee.id_session  = i_moi.id_session JOIN   inscription   cam	  ON
+cam.id_session	   = passee.id_session AND cam.statut = 'CONFIRMEE'
+JOIN   inscription   i_reco ON i_reco.id_etudiant = cam.id_etudiant
+AND i_reco.statut = 'CONFIRMEE' JOIN   session_cours reco   ON
+reco.id_session    = i_reco.id_session JOIN   categorie     c	   ON
+c.id_categorie	   = reco.id_categorie WHERE  moi.id_etudiant = 2141
+AND    passee.debut <  DATE '2026-10-31' AND	reco.debut   >= DATE
+'2026-10-31' AND    reco.id_campus = moi.id_campus AND
+cam.id_etudiant <> moi.id_etudiant AND	  NOT EXISTS (SELECT 1 FROM
+inscription x			 WHERE	x.id_etudiant = moi.id_etudiant
+AND
+
+Plan hash value: 3296546017
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation				     | Name		       | Starts | E-Rows | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT			     |			       |      1 |	 |	5 |00:00:00.02 |     633 |	 |	 |	    |
+|*  1 |  COUNT STOPKEY				     |			       |      1 |	 |	5 |00:00:00.02 |     633 |	 |	 |	    |
+|   2 |   VIEW					     |			       |      1 |    131 |	5 |00:00:00.02 |     633 |	 |	 |	    |
+|*  3 |    SORT ORDER BY STOPKEY		     |			       |      1 |    131 |	5 |00:00:00.02 |     633 |  2048 |  2048 | 2048  (0)|
+|   4 |     HASH GROUP BY			     |			       |      1 |    131 |     80 |00:00:00.02 |     633 |   802K|   802K|	    |
+|*  5 |      HASH JOIN RIGHT ANTI		     |			       |      1 |    131 |     87 |00:00:00.02 |     633 |  1922K|  1922K| 1498K (0)|
+|*  6 |       INDEX RANGE SCAN			     | IX_INSCRIPTION_ETUDIANT |      1 |     15 |     13 |00:00:00.01 |       3 |	 |	 |	    |
+|*  7 |       HASH JOIN 			     |			       |      1 |    131 |     87 |00:00:00.01 |     630 |  1797K|  1797K| 1279K (0)|
+|   8 |        VIEW				     | index$_join$_012        |      1 |      6 |	6 |00:00:00.01 |       6 |	 |	 |	    |
+|*  9 | 	HASH JOIN			     |			       |      1 |	 |	6 |00:00:00.01 |       6 |  1610K|  1610K| 1281K (0)|
+|  10 | 	 INDEX FAST FULL SCAN		     | PK_CATEGORIE	       |      1 |      6 |	6 |00:00:00.01 |       3 |	 |	 |	    |
+|  11 | 	 INDEX FAST FULL SCAN		     | UQ_CATEGORIE_LIBELLE    |      1 |      6 |	6 |00:00:00.01 |       3 |	 |	 |	    |
+|* 12 |        HASH JOIN			     |			       |      1 |    131 |     87 |00:00:00.01 |     624 |  1476K|  1476K| 1715K (0)|
+|  13 | 	NESTED LOOPS			     |			       |      1 |   1555 |   1430 |00:00:00.01 |     251 |	 |	 |	    |
+|  14 | 	 NESTED LOOPS			     |			       |      1 |    103 |     84 |00:00:00.01 |      71 |	 |	 |	    |
+|  15 | 	  NESTED LOOPS			     |			       |      1 |     15 |     11 |00:00:00.01 |      34 |	 |	 |	    |
+|  16 | 	   NESTED LOOPS 		     |			       |      1 |     15 |     13 |00:00:00.01 |       6 |	 |	 |	    |
+|  17 | 	    TABLE ACCESS BY INDEX ROWID      | ETUDIANT 	       |      1 |      1 |	1 |00:00:00.01 |       3 |	 |	 |	    |
+|* 18 | 	     INDEX UNIQUE SCAN		     | PK_ETUDIANT	       |      1 |      1 |	1 |00:00:00.01 |       2 |	 |	 |	    |
+|* 19 | 	    INDEX RANGE SCAN		     | IX_INSCRIPTION_ETUDIANT |      1 |     15 |     13 |00:00:00.01 |       3 |	 |	 |	    |
+|* 20 | 	   TABLE ACCESS BY INDEX ROWID	     | SESSION_COURS	       |     13 |      1 |     11 |00:00:00.01 |      28 |	 |	 |	    |
+|* 21 | 	    INDEX UNIQUE SCAN		     | PK_SESSION	       |     13 |      1 |     13 |00:00:00.01 |      15 |	 |	 |	    |
+|* 22 | 	  TABLE ACCESS BY INDEX ROWID BATCHED| INSCRIPTION	       |     11 |      7 |     84 |00:00:00.01 |      37 |	 |	 |	    |
+|* 23 | 	   INDEX RANGE SCAN		     | IX_INSCRIPTION_SESSION  |     11 |      7 |     95 |00:00:00.01 |      24 |	 |	 |	    |
+|* 24 | 	 INDEX RANGE SCAN		     | IX_INSCRIPTION_ETUDIANT |     84 |     15 |   1430 |00:00:00.01 |     180 |	 |	 |	    |
+|* 25 | 	TABLE ACCESS FULL		     | SESSION_COURS	       |      1 |   4042 |   4220 |00:00:00.01 |     373 |	 |	 |	    |
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   1 - filter(ROWNUM<=5)
+   3 - filter(ROWNUM<=5)
+   5 - access("MOI"."ID_ETUDIANT"="X"."ID_ETUDIANT" AND "RECO"."ID_SESSION"="X"."ID_SESSION")
+   6 - access("X"."ID_ETUDIANT"=2141 AND "X"."STATUT"='CONFIRMEE')
+       filter("X"."STATUT"='CONFIRMEE')
+   7 - access("C"."ID_CATEGORIE"="RECO"."ID_CATEGORIE")
+   9 - access(ROWID=ROWID)
+  12 - access("RECO"."ID_CAMPUS"="MOI"."ID_CAMPUS" AND "RECO"."ID_SESSION"="I_RECO"."ID_SESSION")
+  18 - access("MOI"."ID_ETUDIANT"=2141)
+  19 - access("I_MOI"."ID_ETUDIANT"=2141 AND "I_MOI"."STATUT"='CONFIRMEE')
+       filter("I_MOI"."STATUT"='CONFIRMEE')
+  20 - filter("PASSEE"."DEBUT"<TO_DATE(' 2026-10-31 00:00:00', 'syyyy-mm-dd hh24:mi:ss'))
+  21 - access("PASSEE"."ID_SESSION"="I_MOI"."ID_SESSION")
+  22 - filter(("CAM"."ID_ETUDIANT"<>"MOI"."ID_ETUDIANT" AND "CAM"."ID_ETUDIANT"<>2141))
+  23 - access("CAM"."ID_SESSION"="PASSEE"."ID_SESSION" AND "CAM"."STATUT"='CONFIRMEE')
+  24 - access("I_RECO"."ID_ETUDIANT"="CAM"."ID_ETUDIANT" AND "I_RECO"."STATUT"='CONFIRMEE')
+       filter(("I_RECO"."STATUT"='CONFIRMEE' AND "I_RECO"."ID_ETUDIANT"<>2141))
+  25 - filter("RECO"."DEBUT">=TO_DATE(' 2026-10-31 00:00:00', 'syyyy-mm-dd hh24:mi:ss'))
+
+74 rows selected.
+

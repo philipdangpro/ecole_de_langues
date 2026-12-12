@@ -1,6 +1,5 @@
 -- =====================================================================
 -- L6 · Panne d'un site et reprise
--- Responsable : Baptiste (avec Claude Code)
 -- Scénario à lancer à la main, étape par étape. N'est PAS lancé par run_all.sql.
 -- Prérequis : run_all.sql (avec 10_distribution.sql) vient de tourner.
 --

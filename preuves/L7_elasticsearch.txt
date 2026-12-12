@@ -1,0 +1,440 @@
+Preuve L7 : Elasticsearch, recherche d'un étudiant à l'accueil (nosql/elasticsearch/)
+Rejeu du 31/10/2026 : Elasticsearch 9.5.5 du kit (un nœud), après run_all.sql. Étapes du README, dans l'ordre.
+
+##### Étape 1 : export depuis Oracle
+42942 lignes (2 par étudiant)
+{"index":{"_id":1}}
+{"id_etudiant":1,"nom":"Bertrand","prenom":"Léo","ville":"Tours","id_site":3,"site":"Tours"}
+
+##### Étape 3 : L7_recherche.sh
+=== 0. Index 'etudiants' : analyseur sans accent, puis import ===
+{
+  "acknowledged" : true,
+  "shards_acknowledged" : true,
+  "index" : "etudiants"
+}
+Import _bulk, champ errors :
+{"errors":false}
+Documents dans l'index (attendu 21 471, comme Oracle) :
+{"count":21471}
+Ce que l'analyseur fait de « Léo BERTRAND » :
+{"tokens":[{"token":"leo"},{"token":"bertrand"}]}
+
+=== Q1. Formulaire de l'accueil : nom « Betrand », prénom « Leo » (une lettre oubliée, pas d'accent) ===
+Oracle : 0 résultat. Attendu ici : les 15 Léo Bertrand en tête, puis des réponses plus
+lointaines, moins bien notées : Léo Legrand (2 lettres d'écart), Léa Bertrand (Leo/Léa).
+{
+  "hits" : {
+    "total" : {
+      "value" : 49
+    },
+    "hits" : [
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 1,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 115,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Angers"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 426,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Angers"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 2404,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Angers"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 4206,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Bordeaux"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 4682,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Bordeaux"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 8004,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Angers"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 9362,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 10473,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 13218,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Bordeaux"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 13468,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Angers"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 14527,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Angers"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 16519,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 18577,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Angers"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 21125,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.368915,
+        "_source" : {
+          "id_etudiant" : 1142,
+          "nom" : "Legrand",
+          "prenom" : "Léo",
+          "site" : "Angers"
+        }
+      },
+      {
+        "_score" : 6.368915,
+        "_source" : {
+          "id_etudiant" : 2399,
+          "nom" : "Legrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.368915,
+        "_source" : {
+          "id_etudiant" : 3441,
+          "nom" : "Legrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.368915,
+        "_source" : {
+          "id_etudiant" : 8401,
+          "nom" : "Legrand",
+          "prenom" : "Léo",
+          "site" : "Bordeaux"
+        }
+      },
+      {
+        "_score" : 6.368915,
+        "_source" : {
+          "id_etudiant" : 8977,
+          "nom" : "Legrand",
+          "prenom" : "Léo",
+          "site" : "Bordeaux"
+        }
+      }
+    ]
+  }
+}
+Combien de Léo Bertrand parmi les 15 premières réponses (attendu 15) :
+15
+
+=== Q2. La même recherche par un agent du site de Tours : filtre sur son site ===
+filter ne change pas le score : il garde ou écarte (et le résultat est mis en cache).
+Attendu : les 5 Léo Bertrand du site de Tours en tête.
+{
+  "hits" : {
+    "total" : {
+      "value" : 20
+    },
+    "hits" : [
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 1,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 9362,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 10473,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 16519,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 21125,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.368915,
+        "_source" : {
+          "id_etudiant" : 2399,
+          "nom" : "Legrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.368915,
+        "_source" : {
+          "id_etudiant" : 3441,
+          "nom" : "Legrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.368915,
+        "_source" : {
+          "id_etudiant" : 12937,
+          "nom" : "Legrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.368915,
+        "_source" : {
+          "id_etudiant" : 16540,
+          "nom" : "Legrand",
+          "prenom" : "Léo",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 5.7096357,
+        "_source" : {
+          "id_etudiant" : 2289,
+          "nom" : "Bertrand",
+          "prenom" : "Léa",
+          "site" : "Tours"
+        }
+      }
+    ]
+  }
+}
+
+=== Q3. Une seule zone de saisie : « leo bertran tours » (sans savoir quel mot va dans quel champ) ===
+multi_match most_fields : chaque mot est cherché dans nom, prénom et ville, les scores s'additionnent.
+Attendu : en tête, les 5 Léo Bertrand qui habitent Tours, puis les autres Léo Bertrand.
+(Le total est plafonné à 10 000 : tout étudiant de Tours contient un des mots ; seul l'ordre compte.)
+{
+  "hits" : {
+    "total" : {
+      "value" : 10000
+    },
+    "hits" : [
+      {
+        "_score" : 7.7000775,
+        "_source" : {
+          "id_etudiant" : 1,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "ville" : "Tours",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 7.7000775,
+        "_source" : {
+          "id_etudiant" : 9362,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "ville" : "Tours",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 7.7000775,
+        "_source" : {
+          "id_etudiant" : 10473,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "ville" : "Tours",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 7.7000775,
+        "_source" : {
+          "id_etudiant" : 16519,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "ville" : "Tours",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 7.7000775,
+        "_source" : {
+          "id_etudiant" : 21125,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "ville" : "Tours",
+          "site" : "Tours"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 115,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "ville" : "Angers",
+          "site" : "Angers"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 426,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "ville" : "Angers",
+          "site" : "Angers"
+        }
+      },
+      {
+        "_score" : 6.9178,
+        "_source" : {
+          "id_etudiant" : 2404,
+          "nom" : "Bertrand",
+          "prenom" : "Léo",
+          "ville" : "Angers",
+          "site" : "Angers"
+        }
+      }
+    ]
+  }
+}
+
+##### Étape 4 : L7_oracle_comparaison.sql (la même recherche dans Oracle)
+
+      NOMS    PRENOMS  ETUDIANTS
+---------- ---------- ----------
+	50	   40	   21471
+
+PAIRES_NOM_PRENOM MAX_HOMONYMES    MOYENNE
+----------------- ------------- ----------
+	     2000	     23       10.7
+
+   EGALITE
+----------
+	 0
+
+LIKE_PARTIEL
+------------
+	   0
+
+LEO_BERTRAND DONT_SITE_TOURS
+------------ ---------------
+	  15		   5
+
+LEA_BERTRAND
+------------
+	  11
+

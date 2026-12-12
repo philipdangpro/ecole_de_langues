@@ -1,7 +1,6 @@
 -- =====================================================================
 -- L7_export_etudiants.sql : export des étudiants pour Elasticsearch
 -- Livrable : L7 · NoSQL (moteur 1 : Elasticsearch, besoin « recherche »)
--- Responsable : Baptiste (avec Claude Code)
 --
 -- À lancer en langues, dans le conteneur Oracle, APRÈS run_all.sql (voir README.md
 -- de ce dossier) : on part des étudiants nettoyés par le L2 (doublons fusionnés).

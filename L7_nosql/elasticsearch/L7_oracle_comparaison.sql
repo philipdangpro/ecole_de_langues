@@ -1,7 +1,6 @@
 -- =====================================================================
 -- L7_oracle_comparaison.sql : la même recherche faite par Oracle
 -- Livrable : L7 · NoSQL (moteur 1 : Elasticsearch)
--- Responsable : Baptiste (avec Claude Code)
 --
 -- À lancer en langues (après run_all.sql). Donne la mesure qui justifie le moteur :
 -- ce que l'accueil obtient d'Oracle quand le nom est mal tapé, et le nombre exact de

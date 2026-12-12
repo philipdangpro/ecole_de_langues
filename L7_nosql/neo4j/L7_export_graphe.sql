@@ -1,7 +1,6 @@
 -- =====================================================================
 -- L7_export_graphe.sql : export du graphe « étudiant -> session » pour Neo4j
 -- Livrable : L7 · NoSQL (moteur 2 : Neo4j, besoin « recommandation »)
--- Responsable : Baptiste (avec Claude Code)
 --
 -- À lancer en langues, dans le conteneur Oracle, APRÈS run_all.sql (voir README.md).
 -- Fichier produit : /tmp/graphe_neo4j.cypher, des ordres Cypher prêts pour cypher-shell.

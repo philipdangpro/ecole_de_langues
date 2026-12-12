@@ -1,0 +1,111 @@
+Sortie de L4_fiabilite/L4_tests_fiabilite.sql, lancé en langues juste après run_all.sql (base neuve), le 29/10/2026.
+Résultat : 12 contrôles automatiques OK, 0 ECHEC, et 2 vérifications par tableau (T2 audit, T13 parrain). Base remise dans son état de départ par le ROLLBACK final.
+======================================================================
+
+       ETU ETU_RECENT
+---------- ----------
+      2141	  116
+
+	S2	   S3	      S4
+---------- ---------- ----------
+	17	   67	      25
+
+  S_PLEINE
+----------
+      2519
+
+  S_PASSEE
+----------
+	 3
+
+INSCRIPTIONS_AVANT LIGNES_AUDIT_AVANT  LIBRES_S2  LIBRES_S3  LIBRES_S4 LIBRES_S_PLEINE
+------------------ ------------------ ---------- ---------- ---------- ---------------
+	    354458		    0	       4	  5	     6		     0
+
+=== T1. Parcours sur 3 sites accepté (package, RG16) =====================
+T1 OK     : parcours G02668 enregistré
+
+PL/SQL procedure successfully completed.
+
+ID_INSCRIPTION ID_GROUPE ID_SESSION    ID_SITE	NB_PLACES PRIX_UNITAIRE    MONTANT STATUT
+-------------- --------- ---------- ---------- ---------- ------------- ---------- ---------
+	354856 G02668		 17	     2		2	    460        920 CONFIRMEE
+	354857 G02668		 25	     4		2	    408        816 CONFIRMEE
+	354858 G02668		 67	     3		2	    235        470 CONFIRMEE
+
+=== T2. Journal d'audit : une ligne par inscription du parcours ==========
+
+  ID_AUDIT UTILISATEUR ACTION ID_INSCRIPTION ID_SESSION ID_GROUPE ANCIEN_ST NOUVEAU_S NOUVEAU_NB_PLACES NOUVEAU_MONTANT
+---------- ----------- ------ -------------- ---------- --------- --------- --------- ----------------- ---------------
+	 1 LANGUES     INSERT	      354856	     17 G02668		    CONFIRMEE		      2 	    920
+	 2 LANGUES     INSERT	      354857	     25 G02668		    CONFIRMEE		      2 	    816
+	 3 LANGUES     INSERT	      354858	     67 G02668		    CONFIRMEE		      2 	    470
+
+=== T3. Tout ou rien : une session pleine fait refuser tout le parcours ==
+T3 OK     : ORA-20010: Session 2519 : 0 place(s) libre(s) sur 10, 1 demandée(s) : parcours refusé, aucune inscription gardée (RG15)
+inscriptions avant / après : 354461 / 354461 ; audit avant / après : 3 / 3
+
+PL/SQL procedure successfully completed.
+
+=== T4. Une inscription directe, hors package, est contrôlée aussi =======
+
+1 row created.
+
+RESULTAT
+----------------------------------------------------------------------
+T4 OK     : montant recalculé, montant fourni 1, enregistré 408
+
+=== T5 à T12. Refus attendus =============================================
+T5  OK     : ORA-20004: L'étudiant 2141 est déjà inscrit en confirmé à la session 17 : refusé (RG13)
+ORA-06512: at "LANGUES.TRG_INSCRIPTION_DOUBLON", line 27
+ORA-04088: error during execution of
+trigger 'LANGUES.TRG_INSCRIPTION_DOUBLON'
+T6  OK     : ORA-20003: Inscription du 30/11/2026 00:00 après le début de la session 3 (01/03/2026 21:00) : refusée (RG11)
+T7  OK     : ORA-20002: Inscription du 01/01/2019 antérieure à la création du compte de l'étudiant 116 (01/01/2025) : refusée (RG14)
+T8  OK     : ORA-20011: Un parcours compte au moins 2 sessions (1 reçue(s))
+T9  OK     : ORA-20012: La même session apparaît deux fois dans le parcours
+T10 OK     : ORA-20013: Session 99999999 inexistante : parcours refusé (RG11)
+T11 OK     : ORA-20005: Le parrain 116 n'a pas un compte plus ancien que son filleul 2141 : refusé (RG7)
+ORA-06512: at "LANGUES.TRG_ETUDIANT_PARRAIN", line 24
+ORA-04088: error during execution of
+trigger 'LANGUES.TRG_ETUDIANT_PARRAIN'
+T12 OK     : ORA-20014: Parcours G99998 introuvable ou déjà annulé
+
+PL/SQL procedure successfully completed.
+
+=== T13. RG7 dans le bon sens : parrain plus ancien accepté ==============
+
+1 row updated.
+
+   FILLEUL COMPTE_FILLEUL	 PARRAIN COMPTE_PARRAIN
+---------- ------------------ ---------- ------------------
+       116 01-JAN-25		    2141 12-JUL-19
+
+=== T14. Annulation d'un parcours : tout le parcours, tracé dans l'audit ==
+T14 OK    : parcours G02668 annulé
+
+PL/SQL procedure successfully completed.
+
+ACTION ID_INSCRIPTION ID_SESSION ANCIEN_ST NOUVEAU_S
+------ -------------- ---------- --------- ---------
+INSERT	       354856	      17	   CONFIRMEE
+INSERT	       354857	      25	   CONFIRMEE
+INSERT	       354858	      67	   CONFIRMEE
+UPDATE	       354856	      17 CONFIRMEE ANNULEE
+UPDATE	       354857	      25 CONFIRMEE ANNULEE
+UPDATE	       354858	      67 CONFIRMEE ANNULEE
+
+6 rows selected.
+
+LIBRES_S2_APRES_ANNULATION
+--------------------------
+			 4
+
+=== Fin : on annule tout ============================================
+
+Rollback complete.
+
+INSCRIPTIONS_APRES LIGNES_AUDIT_APRES
+------------------ ------------------
+	    354458		    0
+

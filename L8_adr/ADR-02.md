@@ -1,6 +1,6 @@
 # ADR-02 · Rechercher un étudiant malgré les fautes avec Elasticsearch
 
-Statut : accepté le 31/10/2026. Responsable : Baptiste.
+Statut : accepté le 31/10/2026.
 
 ## 1. Contexte et contrainte imposée
 

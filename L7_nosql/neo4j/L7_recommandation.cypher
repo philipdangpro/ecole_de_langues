@@ -1,7 +1,6 @@
 // =====================================================================
 // L7_recommandation.cypher : « les étudiants de vos sessions se sont aussi inscrits à… »
 // Livrable : L7 · NoSQL (moteur 2 : Neo4j, besoin « recommandation »)
-// Responsable : Baptiste (avec Claude Code)
 //
 // Besoin réel : quand un étudiant passe à l'accueil (ou à la fin d'une session), lui
 // proposer des sessions à venir de son site, choisies par les étudiants qui étaient dans

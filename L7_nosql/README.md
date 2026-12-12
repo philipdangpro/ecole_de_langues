@@ -1,7 +1,5 @@
 # NoSQL — L7
 
-Responsable : Baptiste (avec Claude Code).
-
 La collection MongoDB shardée relève du L6 : elle est dans `L6_distribution/mongodb/`.
 
 | Dossier | Livrable | Contenu |

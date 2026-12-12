@@ -1,7 +1,6 @@
 -- =====================================================================
 -- 07_package_parcours.sql
 -- Livrable : L4 · Fiabilité
--- Responsable : Baptiste (avec Claude Code)
 -- Attendu  : package : procédure du parcours multi-sites, tout ou rien, qui refuse la sur-réservation
 -- Lancé par : prerequis/run_all.sql (ne pas changer l'ordre sans prévenir)
 --

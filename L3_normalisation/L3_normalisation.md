@@ -1,9 +1,7 @@
 # L3 · Normalisation
 
-Responsables : Younes (première analyse), Baptiste (reprise en SQL)
 Script : [`05_normalisation.sql`](05_normalisation.sql), lancé par `prerequis/run_all.sql`
 Preuves de la dénormalisation : [`L3_denormalisation.sql`](L3_denormalisation.sql) (lancé à la main), résultat dans `preuves/L3_denormalisation.txt`
-Première version en Python : [`exploration_python/`](exploration_python/README.md)
 
 Tous les chiffres ci-dessous sont produits par ces scripts sur notre base.
 
@@ -192,16 +190,3 @@ D7 et D8 montrent qu'un parcours a son propre étudiant et son propre statut. La
 
 ---
 
-## 5. Par rapport à la première version (scripts Python)
-
-| Première version | Version retenue | Pourquoi |
-|---|---|---|
-| Scripts Python (pandas), hors de `run_all.sql` | SQL dans `05_normalisation.sql` | L'enseignante relance les scripts sur le kit du cours, sans Python |
-| 4 fichiers de sortie recopiés à l'identique des CSV d'entrée | Décomposition tirée des DF, vérifiée sans perte | La décomposition doit découler des dépendances |
-| DF listées « à vérifier » | Chaque DF vérifiée par une requête, chiffre à l'appui, avec les DF écartées | Une conclusion ferme, démontrée sur nos données |
-| CSV bruts, défauts ignorés (220 sessions « à corriger à la source ») | Défauts expliqués par les DF et reliés au traitement du L2 | Cohérence avec le chargement |
-| Téléphones sans leur 0, entiers devenus `4.0` (conversion automatique de pandas) | Types imposés, téléphone gardé en texte | RG6 |
-| 165 Mo de CSV générés commités | Rien de généré dans Git : la table se reconstruit en quelques secondes | Le dépôt contient le code, pas ses résultats |
-| Dénormalisation décrite en termes généraux | Colonne réelle, cohérence garantie, mesures et tests | Le sujet demande une dénormalisation « assumée et justifiée » |
-
-Les idées de la première version sont gardées : renommer les colonnes de campus selon leur rôle, joindre les tables en externe pour ne perdre aucune opération, repérer les 220 sessions absentes. Les scripts et leurs documents sont rangés dans [`exploration_python/`](exploration_python/README.md).

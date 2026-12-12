@@ -1,7 +1,6 @@
 -- =====================================================================
 -- 11_bonus_objet.sql
 -- Livrable : Bonus objet-relationnel
--- Responsable : Baptiste (avec Claude Code)
 -- Attendu  : type objet avec héritage et méthode, utilisé dans une requête
 -- Lancé par : prerequis/run_all.sql (ne pas changer l'ordre sans prévenir)
 --

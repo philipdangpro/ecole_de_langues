@@ -1,0 +1,317 @@
+===== 1. Les deux versions donnent les mêmes résultats =====
+C5 avec jointure / avec id_site
+
+      SITE         CA
+---------- ----------
+         2   27333192
+         3   56080982
+         4   39082945
+
+3 rows selected.
+
+
+      SITE         CA
+---------- ----------
+         2   27333192
+         3   56080982
+         4   39082945
+
+3 rows selected.
+
+C6 avec jointure / avec id_site
+
+        C6
+----------
+     12356
+
+1 row selected.
+
+
+        C6
+----------
+     12356
+
+1 row selected.
+
+C8 avec jointure / avec id_site
+
+        C8
+----------
+      1874
+
+1 row selected.
+
+
+        C8
+----------
+      1874
+
+1 row selected.
+
+===== 2. Mesures (2e exécution de chaque requête) =====
+--- C5 avec jointure
+
+3 rows selected.
+
+
+Statistics
+----------------------------------------------------------
+         98  recursive calls
+          0  db block gets
+       2416  consistent gets
+          0  physical reads
+          0  redo size
+        769  bytes sent via SQL*Net to client
+        108  bytes received via SQL*Net from client
+          2  SQL*Net roundtrips to/from client
+          2  sorts (memory)
+          0  sorts (disk)
+          3  rows processed
+
+
+3 rows selected.
+
+
+Statistics
+----------------------------------------------------------
+          0  recursive calls
+          0  db block gets
+       2391  consistent gets
+          0  physical reads
+          0  redo size
+        769  bytes sent via SQL*Net to client
+        108  bytes received via SQL*Net from client
+          2  SQL*Net roundtrips to/from client
+          2  sorts (memory)
+          0  sorts (disk)
+          3  rows processed
+
+--- C5 avec id_site
+
+3 rows selected.
+
+
+Statistics
+----------------------------------------------------------
+         18  recursive calls
+          0  db block gets
+       2272  consistent gets
+          0  physical reads
+          0  redo size
+        765  bytes sent via SQL*Net to client
+        108  bytes received via SQL*Net from client
+          2  SQL*Net roundtrips to/from client
+          0  sorts (memory)
+          0  sorts (disk)
+          3  rows processed
+
+
+3 rows selected.
+
+
+Statistics
+----------------------------------------------------------
+          0  recursive calls
+          0  db block gets
+       2266  consistent gets
+          0  physical reads
+          0  redo size
+        765  bytes sent via SQL*Net to client
+        108  bytes received via SQL*Net from client
+          2  SQL*Net roundtrips to/from client
+          0  sorts (memory)
+          0  sorts (disk)
+          3  rows processed
+
+--- C6 avec jointure
+
+1 row selected.
+
+
+Statistics
+----------------------------------------------------------
+          7  recursive calls
+          0  db block gets
+       2396  consistent gets
+          0  physical reads
+          0  redo size
+        588  bytes sent via SQL*Net to client
+        108  bytes received via SQL*Net from client
+          2  SQL*Net roundtrips to/from client
+          0  sorts (memory)
+          0  sorts (disk)
+          1  rows processed
+
+
+1 row selected.
+
+
+Statistics
+----------------------------------------------------------
+          0  recursive calls
+          0  db block gets
+       2391  consistent gets
+          0  physical reads
+          0  redo size
+        588  bytes sent via SQL*Net to client
+        108  bytes received via SQL*Net from client
+          2  SQL*Net roundtrips to/from client
+          0  sorts (memory)
+          0  sorts (disk)
+          1  rows processed
+
+--- C6 avec id_site
+
+1 row selected.
+
+
+Statistics
+----------------------------------------------------------
+          5  recursive calls
+          0  db block gets
+       2270  consistent gets
+          0  physical reads
+          0  redo size
+        588  bytes sent via SQL*Net to client
+        108  bytes received via SQL*Net from client
+          2  SQL*Net roundtrips to/from client
+          0  sorts (memory)
+          0  sorts (disk)
+          1  rows processed
+
+
+1 row selected.
+
+
+Statistics
+----------------------------------------------------------
+          0  recursive calls
+          0  db block gets
+       2266  consistent gets
+          0  physical reads
+          0  redo size
+        588  bytes sent via SQL*Net to client
+        108  bytes received via SQL*Net from client
+          2  SQL*Net roundtrips to/from client
+          0  sorts (memory)
+          0  sorts (disk)
+          1  rows processed
+
+--- C8 avec jointure
+
+1 row selected.
+
+
+Statistics
+----------------------------------------------------------
+         14  recursive calls
+          0  db block gets
+       2398  consistent gets
+          0  physical reads
+          0  redo size
+        587  bytes sent via SQL*Net to client
+        108  bytes received via SQL*Net from client
+          2  SQL*Net roundtrips to/from client
+          0  sorts (memory)
+          0  sorts (disk)
+          1  rows processed
+
+
+1 row selected.
+
+
+Statistics
+----------------------------------------------------------
+          0  recursive calls
+          0  db block gets
+       2391  consistent gets
+          0  physical reads
+          0  redo size
+        587  bytes sent via SQL*Net to client
+        108  bytes received via SQL*Net from client
+          2  SQL*Net roundtrips to/from client
+          0  sorts (memory)
+          0  sorts (disk)
+          1  rows processed
+
+--- C8 avec id_site
+
+1 row selected.
+
+
+Statistics
+----------------------------------------------------------
+         12  recursive calls
+          0  db block gets
+       2272  consistent gets
+          0  physical reads
+          0  redo size
+        587  bytes sent via SQL*Net to client
+        108  bytes received via SQL*Net from client
+          2  SQL*Net roundtrips to/from client
+          0  sorts (memory)
+          0  sorts (disk)
+          1  rows processed
+
+
+1 row selected.
+
+
+Statistics
+----------------------------------------------------------
+          0  recursive calls
+          0  db block gets
+       2266  consistent gets
+          0  physical reads
+          0  redo size
+        587  bytes sent via SQL*Net to client
+        108  bytes received via SQL*Net from client
+          2  SQL*Net roundtrips to/from client
+          0  sorts (memory)
+          0  sorts (disk)
+          1  rows processed
+
+===== 3. Tests de cohérence (annulés à la fin) =====
+Test A : on insère avec un site faux (2) pour la session 1, qui est à Angers (4).
+Attendu : le trigger remplace 2 par 4.
+
+1 row created.
+
+
+ID_INSCRIPTION ID_SESSION    ID_SITE
+-------------- ---------- ----------
+     999999001          1          4
+
+1 row selected.
+
+Test B : session inexistante. Attendu : ORA-20001.
+INSERT INTO inscription (id_inscription, id_etudiant, id_session, date_operation,
+            *
+ERROR at line 1:
+ORA-20001: Session 99999999 inexistante : inscription refusée (RG11)
+ORA-06512: at "LANGUES.TRG_INSCRIPTION_SITE", line 7
+ORA-04088: error during execution of trigger 'LANGUES.TRG_INSCRIPTION_SITE'
+
+
+Test C : changer le site d'une inscription à la main. Attendu : le trigger le remet.
+
+1 row updated.
+
+
+ID_INSCRIPTION ID_SESSION    ID_SITE
+-------------- ---------- ----------
+             1          1          4
+
+1 row selected.
+
+Test D : déplacer la session 1 (qui a des inscriptions) à Tours. Attendu : ORA-02292.
+UPDATE session_cours SET id_campus = 3 WHERE id_session = 1
+*
+ERROR at line 1:
+ORA-02292: integrity constraint (LANGUES.FK_INSCRIPTION_SESSION_SITE) violated - child record found
+Help: https://docs.oracle.com/error-help/db/ora-02292/
+
+
+
+Rollback complete.
+

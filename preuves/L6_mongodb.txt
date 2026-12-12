@@ -1,0 +1,117 @@
+Preuve L6 : collection MongoDB shardée (nosql/mongodb/)
+Rejeu du 31/10/2026 sur le cluster du kit (1 serveur de configuration, 3 shards, 1 routeur mongos), MongoDB 8.0.34.
+Étapes du README.md de nosql/mongodb, dans l'ordre (étapes 1-2 : export Oracle et copie, sans sortie).
+
+##### Étape 3 : import (mongoimport)
+354458 document(s) imported successfully. 0 document(s) failed to import.
+
+##### Étape 4a : L6_mesures.js
+Documents : 354458  (attendu 354 458, comme Oracle)
+
+=== 1. Clé id_site : répartition par site ===
+  site 2 Bordeaux 78676  22.2 %
+  site 3 Tours    162669  45.9 %
+  site 4 Angers   113113  31.9 %
+  -> 3 valeurs seulement : au plus 3 morceaux (chunks), impossibles à redécouper ;
+     le shard qui reçoit Tours porte près de la moitié des données.
+
+=== 2. Clé date_operation : le pic de la rentrée ===
+  mois 2026-09 : 25692  7.2 %
+  mois 2025-03 : 15669  4.4 %
+  mois 2026-03 : 15111  4.3 %
+  jour 2026-09-10 : 16068  4.5 %
+  jour 2026-03-25 : 552  0.2 %
+  jour 2025-07-10 : 551  0.2 %
+  jours avec des opérations : 789, soit 449 opérations par jour en moyenne
+  -> une date croît toujours : avec une clé par intervalle, toutes les nouvelles
+     inscriptions vont dans le DERNIER morceau, donc sur un seul shard,
+     précisément le jour du pic (C4).
+
+=== 3. Clé id_etudiant : cardinalité et fréquence ===
+  étudiants distincts : 21471
+  inscriptions par étudiant : 16.5 en moyenne, 36 au plus (0.010 % du total)
+  -> des milliers de valeurs, aucune trop fréquente : découpage possible à volonté.
+  parcours : 2667, dont 1874 sur plusieurs sites ; 0 avec plusieurs étudiants
+  -> un parcours n'a qu'un étudiant : avec la clé id_etudiant, toutes ses inscriptions
+     sont sur le même shard, même quand il combine plusieurs sites.
+
+=== 4. id_etudiant par intervalle : qui écrit pendant le pic ? ===
+  ids de 1 à 21471, coupés en 3 tranches égales (une par shard)
+  tranche 1 : 8499 inscriptions de septembre 2026  (33.1 %)
+  tranche 2 : 8640 inscriptions de septembre 2026  (33.6 %)
+  tranche 3 : 8553 inscriptions de septembre 2026  (33.3 %)
+  -> à comparer avec le hachage, mesuré après le sharding (L6_sharding.js)
+
+=== 5. Requêtes fréquentes et clé qui les sert ===
+  - historique d'un étudiant (accueil, à chaque visite)  : filtre id_etudiant
+  - parcours d'un étudiant (opération groupée)           : filtre id_etudiant + id_groupe
+  - nouvelle inscription au pic de la rentrée            : écriture, doit se répartir
+  - tableau de bord par site (direction, rare)           : filtre id_site, toutes données
+
+##### Étape 4b : L6_sharding.js
+=== 1. langues.inscriptions, clé { id_etudiant: "hashed" } ===
+  documents copiés : 354458
+  morceaux (chunks) par shard :
+    shard1-rs : 1
+    shard2-rs : 1
+    shard3-rs : 1
+  documents par shard :
+  shard1-rs : 118825  33.5 %
+  shard2-rs : 114400  32.3 %
+  shard3-rs : 121233  34.2 %
+
+=== 2. Comparaison : langues.inscriptions_par_site, clé { id_site: 1 } ===
+  documents copiés : 354458
+  documents par shard :
+  shard1-rs :  78676  22.2 %
+  shard2-rs : 162669  45.9 %
+  shard3-rs : 113113  31.9 %
+
+=== 3. Inscriptions de septembre 2026 (pic de la rentrée) par shard ===
+  clé id_etudiant hachée :
+    étape du routeur : SHARD_MERGE, shards interrogés : 3, documents : 25692
+      shard1-rs -> 8579 document(s)
+      shard2-rs -> 8446 document(s)
+      shard3-rs -> 8667 document(s)
+  clé id_site :
+    étape du routeur : SHARD_MERGE, shards interrogés : 3, documents : 25692
+      shard1-rs -> 5756 document(s)
+      shard2-rs -> 11927 document(s)
+      shard3-rs -> 8009 document(s)
+
+=== 4. Ciblage des requêtes (collection retenue) ===
+  historique de l'étudiant 2141 :
+    étape du routeur : SINGLE_SHARD, shards interrogés : 1, documents : 17
+      shard2-rs -> 17 document(s)
+  parcours G00001 (étudiant 8660, 2 sites) :
+    étape du routeur : SINGLE_SHARD, shards interrogés : 1, documents : 2
+      shard2-rs -> 2 document(s)
+  tableau de bord de Tours (rare) :
+    étape du routeur : SHARD_MERGE, shards interrogés : 3, documents : 149658
+      shard1-rs -> 49836 document(s)
+      shard2-rs -> 48288 document(s)
+      shard3-rs -> 51534 document(s)
+
+  Mêmes requêtes sur la collection de comparaison (clé id_site) :
+  historique de l'étudiant 2141 :
+    étape du routeur : SHARD_MERGE, shards interrogés : 3, documents : 17
+      shard1-rs -> 15 document(s)
+      shard2-rs -> 1 document(s)
+      shard3-rs -> 1 document(s)
+  parcours G00001 :
+    étape du routeur : SHARD_MERGE, shards interrogés : 3, documents : 2
+      shard1-rs -> 1 document(s)
+      shard2-rs -> 0 document(s)
+      shard3-rs -> 1 document(s)
+  tableau de bord de Tours :
+    étape du routeur : SINGLE_SHARD, shards interrogés : 1, documents : 149658
+      shard2-rs -> 149658 document(s)
+
+=== 5. Valeurs de contrôle sur la collection shardée ===
+  documents : 354458  (Oracle : 354 458)
+  C5, chiffre d'affaires par site (Oracle : 27 333 192 / 56 080 982 / 39 082 945) :
+    2 Bordeaux 27333192
+    3 Tours    56080982
+    4 Angers   39082945
+  C6, personnes sur au moins deux sites : 12356  (Oracle : 12 356)
+  C8, parcours sur au moins deux sites : 1874  (Oracle : 1 874)

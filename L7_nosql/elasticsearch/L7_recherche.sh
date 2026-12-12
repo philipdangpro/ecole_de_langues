@@ -2,7 +2,6 @@
 # =====================================================================
 # L7_recherche.sh : index des étudiants et recherche de l'accueil
 # Livrable : L7 · NoSQL (moteur 1 : Elasticsearch, besoin « recherche »)
-# Responsable : Baptiste (avec Claude Code)
 #
 # Besoin réel : à l'accueil ou au téléphone, l'agent retrouve un étudiant à partir de ce
 # qu'il entend : un nom mal orthographié, un prénom sans accent. Oracle compare des
