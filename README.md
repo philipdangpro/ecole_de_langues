@@ -68,7 +68,7 @@ Tout se relance de zéro avec un seul fichier, `prerequis/run_all.sql`, connect�
 | 08    | `L5_perf_et_securite/08_performance.sql`         | L5 · requêtes lentes, index, vue matérialisée                                       |
 | 09    | `L5_perf_et_securite/09_securite.sql`            | L5 · rôles, vues de restriction, sécurité par ligne (VPD)                           |
 | 10    | `L6_distribution/10_distribution.sql`            | L6 · fragmentation par site, liens, vues globales                                   |
-| 11    | `bonus_objet/11_bonus_objet.sql`                 | bonus objet-relationnel : type `t_campus` avec méthode, sous-type `t_site`, requête |
+| 11    | `L9_livrable_optionnel/11_bonus_objet.sql`       | bonus objet-relationnel : type `t_campus` avec méthode, sous-type `t_site`, requête |
 
 Scripts lancés **à la main**, après `run_all.sql` :
 
@@ -97,7 +97,7 @@ Le kit demande de lancer un moteur NoSQL à la fois (`docker compose --profile e
 | L6       | `L6_distribution/` (fragmentation, panne et reprise), `L6_distribution/mongodb/` (MongoDB shardé) ; `L6_distribution/L6_distribution.md` (mesures, panne, MongoDB, CAP / PACELC, RGPD) |
 | L7       | `L7_nosql/`                                                                                                                                                                     |
 | L8       | `L8_adr/ADR-01.md`, `L8_adr/ADR-02.md`, `L8_adr/options_ADR.md`                                                                                                                 |
-| Bonus    | `bonus_objet/11_bonus_objet.sql` (type `t_campus`, sous-type `t_site`, méthode, requête)                                                                                        |
+| Bonus    | `L9_livrable_optionnel/11_bonus_objet.sql` (type `t_campus`, sous-type `t_site`, méthode, requête)                                                                              |
 | Rapport  | `RAPPORT.md`                                                                                                                                                                    |
 
 ## Vocabulaire du sujet → nos données
