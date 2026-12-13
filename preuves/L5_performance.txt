@@ -1,0 +1,312 @@
+Extrait de sql/run_all.log (partie 08_performance.sql), run_all lancé sur une base neuve le 29/10/2026.
+Pour chaque requête : son résultat, puis son plan réel (DBMS_XPLAN ALLSTATS LAST) ; colonne Buffers = blocs lus.
+Ordre : Q1 avant, index, Q1 après ; Q2 avant, index, Q2 après ; Q3 avant, vue matérialisée, Q3 après ; bilan.
+======================================================================
+PL/SQL procedure successfully completed.
+
+Table created.
+
+Comment created.
+
+ID_INSCRIPTION DATE_OPERATION     LIBELLE                   DEBUT               NB_PLACES    MONTANT STATUT
+-------------- ------------------ ------------------------- ------------------ ---------- ---------- ---------
+        145558 02-APR-25          Session allemand 19988    03-APR-25                   1        438 CONFIRMEE
+        237334 26-JUN-25          Session FLE 32547         09-AUG-25                   1        497 CONFIRMEE
+        100513 29-JUL-25          Session anglais 13769     10-SEP-25                   1        552 CONFIRMEE
+        266372 04-SEP-25          Session allemand 36531    29-SEP-25                   1        509 CONFIRMEE
+         73963 05-SEP-25          Session allemand 10124    25-SEP-25                   1        311 CONFIRMEE
+        206490 24-NOV-25          Session chinois 28322     15-JAN-26                   1        237 ANNULEE
+         97234 09-JAN-26          Session espagnol 13325    13-JAN-26                   1        398 ANNULEE
+         18884 12-JAN-26          Session allemand 2586     16-JAN-26                   1        203 CONFIRMEE
+        315036 28-JAN-26          Session chinois 43235     20-FEB-26                   1        210 ANNULEE
+        171942 02-FEB-26          Session chinois 23607     09-MAR-26                   1        572 CONFIRMEE
+        205555 25-FEB-26          Session chinois 28191     31-MAR-26                   1        171 CONFIRMEE
+         20591 26-MAR-26          Session anglais 2823      03-MAY-26                   1        279 CONFIRMEE
+         40360 27-MAR-26          Session FLE 5543          13-APR-26                   1        220 CONFIRMEE
+        246763 10-SEP-26          Session anglais 33833     18-OCT-26                   1        517 CONFIRMEE
+        111543 26-OCT-26          Session chinois 15279     17-NOV-26                   1        561 CONFIRMEE
+         73028 23-NOV-26          Session espagnol 9996     23-DEC-26                   1        530 ANNULEE
+         16816 18-DEC-26          Session espagnol 2301     28-DEC-26                   1        461 CONFIRMEE
+
+17 rows selected.
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  af9t9dqknhm51, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS L5_Q1_AVANT */
+i.id_inscription, i.date_operation, s.libelle, s.debut, i.nb_places,
+i.montant, i.statut FROM   inscription i JOIN   session_cours s ON
+s.id_session = i.id_session WHERE  i.id_etudiant = 2141 ORDER BY
+i.date_operation
+
+Plan hash value: 1742039332
+
+------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                     | Name          | Starts | E-Rows | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |
+------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT              |               |      1 |        |     17 |00:00:00.01 |    2301 |       |       |          |
+|   1 |  SORT ORDER BY                |               |      1 |     16 |     17 |00:00:00.01 |    2301 |  2048 |  2048 | 2048  (0)|
+|   2 |   NESTED LOOPS                |               |      1 |     16 |     17 |00:00:00.01 |    2301 |       |       |          |
+|   3 |    NESTED LOOPS               |               |      1 |     16 |     17 |00:00:00.01 |    2284 |       |       |          |
+|*  4 |     TABLE ACCESS FULL         | INSCRIPTION   |      1 |     16 |     17 |00:00:00.01 |    2265 |       |       |          |
+|*  5 |     INDEX UNIQUE SCAN         | PK_SESSION    |     17 |      1 |     17 |00:00:00.01 |      19 |       |       |          |
+|   6 |    TABLE ACCESS BY INDEX ROWID| SESSION_COURS |     17 |      1 |     17 |00:00:00.01 |      17 |       |       |          |
+------------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   4 - filter("I"."ID_ETUDIANT"=2141)
+   5 - access("S"."ID_SESSION"="I"."ID_SESSION")
+
+Note
+-----
+   - this is an adaptive plan
+
+32 rows selected.
+
+Index created.
+
+ID_INSCRIPTION DATE_OPERATION     LIBELLE                   DEBUT               NB_PLACES    MONTANT STATUT
+-------------- ------------------ ------------------------- ------------------ ---------- ---------- ---------
+        145558 02-APR-25          Session allemand 19988    03-APR-25                   1        438 CONFIRMEE
+        237334 26-JUN-25          Session FLE 32547         09-AUG-25                   1        497 CONFIRMEE
+        100513 29-JUL-25          Session anglais 13769     10-SEP-25                   1        552 CONFIRMEE
+        266372 04-SEP-25          Session allemand 36531    29-SEP-25                   1        509 CONFIRMEE
+         73963 05-SEP-25          Session allemand 10124    25-SEP-25                   1        311 CONFIRMEE
+        206490 24-NOV-25          Session chinois 28322     15-JAN-26                   1        237 ANNULEE
+         97234 09-JAN-26          Session espagnol 13325    13-JAN-26                   1        398 ANNULEE
+         18884 12-JAN-26          Session allemand 2586     16-JAN-26                   1        203 CONFIRMEE
+        315036 28-JAN-26          Session chinois 43235     20-FEB-26                   1        210 ANNULEE
+        171942 02-FEB-26          Session chinois 23607     09-MAR-26                   1        572 CONFIRMEE
+        205555 25-FEB-26          Session chinois 28191     31-MAR-26                   1        171 CONFIRMEE
+         20591 26-MAR-26          Session anglais 2823      03-MAY-26                   1        279 CONFIRMEE
+         40360 27-MAR-26          Session FLE 5543          13-APR-26                   1        220 CONFIRMEE
+        246763 10-SEP-26          Session anglais 33833     18-OCT-26                   1        517 CONFIRMEE
+        111543 26-OCT-26          Session chinois 15279     17-NOV-26                   1        561 CONFIRMEE
+         73028 23-NOV-26          Session espagnol 9996     23-DEC-26                   1        530 ANNULEE
+         16816 18-DEC-26          Session espagnol 2301     28-DEC-26                   1        461 CONFIRMEE
+
+17 rows selected.
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  buup0gtfrd100, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS L5_Q1_APRES */
+i.id_inscription, i.date_operation, s.libelle, s.debut, i.nb_places,
+i.montant, i.statut FROM   inscription i JOIN   session_cours s ON
+s.id_session = i.id_session WHERE  i.id_etudiant = 2141 ORDER BY
+i.date_operation
+
+Plan hash value: 1621841248
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                              | Name                    | Starts | E-Rows | A-Rows |   A-Time   | Buffers | Reads  |  OMem |  1Mem | Used-Mem |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                       |                         |      1 |        |     17 |00:00:00.01 |      56 |      2 |       |       |          |
+|   1 |  SORT ORDER BY                         |                         |      1 |     16 |     17 |00:00:00.01 |      56 |      2 |  2048 |  2048 | 2048  (0)|
+|   2 |   NESTED LOOPS                         |                         |      1 |     16 |     17 |00:00:00.01 |      56 |      2 |       |       |          |
+|   3 |    NESTED LOOPS                        |                         |      1 |     16 |     17 |00:00:00.01 |      39 |      2 |       |       |          |
+|   4 |     TABLE ACCESS BY INDEX ROWID BATCHED| INSCRIPTION             |      1 |     16 |     17 |00:00:00.01 |      20 |      2 |       |       |          |
+|*  5 |      INDEX RANGE SCAN                  | IX_INSCRIPTION_ETUDIANT |      1 |     16 |     17 |00:00:00.01 |       3 |      2 |       |       |          |
+|*  6 |     INDEX UNIQUE SCAN                  | PK_SESSION              |     17 |      1 |     17 |00:00:00.01 |      19 |      0 |       |       |          |
+|   7 |    TABLE ACCESS BY INDEX ROWID         | SESSION_COURS           |     17 |      1 |     17 |00:00:00.01 |      17 |      0 |       |       |          |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   5 - access("I"."ID_ETUDIANT"=2141)
+   6 - access("S"."ID_SESSION"="I"."ID_SESSION")
+
+Note
+-----
+   - this is an adaptive plan
+
+33 rows selected.
+
+PLACES_CONFIRMEES
+-----------------
+                7
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  0xcmdx3smz4mb, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS L5_Q2_AVANT */
+NVL(SUM(nb_places), 0) AS places_confirmees FROM   inscription WHERE
+id_session = 17 AND    statut = 'CONFIRMEE'
+
+Plan hash value: 1717816087
+
+--------------------------------------------------------------------------------------------
+| Id  | Operation          | Name        | Starts | E-Rows | A-Rows |   A-Time   | Buffers |
+--------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT   |             |      1 |        |      1 |00:00:00.01 |    2265 |
+|   1 |  SORT AGGREGATE    |             |      1 |      1 |      1 |00:00:00.01 |    2265 |
+|*  2 |   TABLE ACCESS FULL| INSCRIPTION |      1 |      7 |      7 |00:00:00.01 |    2265 |
+--------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter(("ID_SESSION"=17 AND "STATUT"='CONFIRMEE'))
+
+21 rows selected.
+
+Index created.
+
+PLACES_CONFIRMEES
+-----------------
+                7
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  3jwdkqymtfhc0, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS L5_Q2_APRES */
+NVL(SUM(nb_places), 0) AS places_confirmees FROM   inscription WHERE
+id_session = 17 AND    statut = 'CONFIRMEE'
+
+Plan hash value: 1620829197
+
+---------------------------------------------------------------------------------------------------------------
+| Id  | Operation         | Name                   | Starts | E-Rows | A-Rows |   A-Time   | Buffers | Reads  |
+---------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT  |                        |      1 |        |      1 |00:00:00.01 |       3 |      5 |
+|   1 |  SORT AGGREGATE   |                        |      1 |      1 |      1 |00:00:00.01 |       3 |      5 |
+|*  2 |   INDEX RANGE SCAN| IX_INSCRIPTION_SESSION |      1 |      7 |      7 |00:00:00.01 |       3 |      5 |
+---------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - access("ID_SESSION"=17 AND "STATUT"='CONFIRMEE')
+
+21 rows selected.
+
+   ID_SITE LANGUE         PLACES         CA
+---------- ---------- ---------- ----------
+         2 FLE             12132    4544029
+         2 allemand        11789    4440243
+         2 anglais         11960    4539657
+         2 chinois         12272    4685034
+         2 espagnol        11922    4449117
+         2 italien         12520    4675112
+         3 FLE             25662    9653563
+         3 allemand        24253    9021799
+         3 anglais         24830    9262553
+         3 chinois         25223    9367871
+         3 espagnol        25557    9639682
+         3 italien         24133    9135514
+         4 FLE             17310    6420989
+         4 allemand        16663    6274948
+         4 anglais         18080    6823296
+         4 chinois         17186    6474794
+         4 espagnol        17100    6390552
+         4 italien         17877    6698366
+
+18 rows selected.
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  6ywz92mwt93vp, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS L5_Q3_AVANT */        i.id_site,
+c.libelle AS langue, SUM(i.nb_places) AS places, SUM(i.montant) AS ca
+FROM   inscription i JOIN   session_cours s ON s.id_session =
+i.id_session JOIN   categorie c     ON c.id_categorie = s.id_categorie
+WHERE  i.statut = 'CONFIRMEE' GROUP BY i.id_site, c.libelle ORDER BY
+i.id_site, c.libelle
+
+Plan hash value: 3999582171
+
+--------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                | Name                 | Starts | E-Rows | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |
+--------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT         |                      |      1 |        |     18 |00:00:00.11 |    2644 |       |       |          |
+|   1 |  SORT GROUP BY           |                      |      1 |     13 |     18 |00:00:00.11 |    2644 |  2048 |  2048 | 2048  (0)|
+|*  2 |   HASH JOIN              |                      |      1 |    323K|    326K|00:00:00.07 |    2644 |  1797K|  1797K| 1134K (0)|
+|   3 |    VIEW                  | index$_join$_004     |      1 |      6 |      6 |00:00:00.01 |       6 |       |       |          |
+|*  4 |     HASH JOIN            |                      |      1 |        |      6 |00:00:00.01 |       6 |  1610K|  1610K| 1106K (0)|
+|   5 |      INDEX FAST FULL SCAN| PK_CATEGORIE         |      1 |      6 |      6 |00:00:00.01 |       3 |       |       |          |
+|   6 |      INDEX FAST FULL SCAN| UQ_CATEGORIE_LIBELLE |      1 |      6 |      6 |00:00:00.01 |       3 |       |       |          |
+|*  7 |    HASH JOIN             |                      |      1 |    323K|    326K|00:00:00.05 |    2638 |  3987K|  2659K| 3774K (0)|
+|   8 |     TABLE ACCESS FULL    | SESSION_COURS        |      1 |  47619 |  47619 |00:00:00.01 |     373 |       |       |          |
+|*  9 |     TABLE ACCESS FULL    | INSCRIPTION          |      1 |    326K|    326K|00:00:00.03 |    2265 |       |       |          |
+--------------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - access("C"."ID_CATEGORIE"="S"."ID_CATEGORIE")
+   4 - access(ROWID=ROWID)
+   7 - access("S"."ID_SESSION"="I"."ID_SESSION")
+   9 - filter("I"."STATUT"='CONFIRMEE')
+
+34 rows selected.
+
+Materialized view created.
+
+Comment created.
+
+PL/SQL procedure successfully completed.
+
+   ID_SITE LANGUE         PLACES         CA
+---------- ---------- ---------- ----------
+         2 FLE             12132    4544029
+         2 allemand        11789    4440243
+         2 anglais         11960    4539657
+         2 chinois         12272    4685034
+         2 espagnol        11922    4449117
+         2 italien         12520    4675112
+         3 FLE             25662    9653563
+         3 allemand        24253    9021799
+         3 anglais         24830    9262553
+         3 chinois         25223    9367871
+         3 espagnol        25557    9639682
+         3 italien         24133    9135514
+         4 FLE             17310    6420989
+         4 allemand        16663    6274948
+         4 anglais         18080    6823296
+         4 chinois         17186    6474794
+         4 espagnol        17100    6390552
+         4 italien         17877    6698366
+
+18 rows selected.
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  dq1kqafkrvgt8, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS L5_Q3_APRES */        i.id_site,
+c.libelle AS langue, SUM(i.nb_places) AS places, SUM(i.montant) AS ca
+FROM   inscription i JOIN   session_cours s ON s.id_session =
+i.id_session JOIN   categorie c     ON c.id_categorie = s.id_categorie
+WHERE  i.statut = 'CONFIRMEE' GROUP BY i.id_site, c.libelle ORDER BY
+i.id_site, c.libelle
+
+Plan hash value: 71813629
+
+--------------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                     | Name                  | Starts | E-Rows | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |
+--------------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT              |                       |      1 |        |     18 |00:00:00.01 |       4 |       |       |          |
+|   1 |  SORT GROUP BY                |                       |      1 |     13 |     18 |00:00:00.01 |       4 |  2048 |  2048 | 2048  (0)|
+|   2 |   MAT_VIEW REWRITE ACCESS FULL| MV_ACTIVITE_MENSUELLE |      1 |    432 |    432 |00:00:00.01 |       4 |       |       |          |
+--------------------------------------------------------------------------------------------------------------------------------------------
+
+19 rows selected.
+
+6 rows created.
+
+Commit complete.
+
+REQUETE OPTIMISATION                             BLOCS_AVANT BLOCS_APRES DIVISE_PAR
+------- ---------------------------------------- ----------- ----------- ----------
+Q1      index ix_inscription_etudiant                   2301          56         41
+Q2      index couvrant ix_inscription_session           2265           3        755
+Q3      vue matérialisée mv_activite_mensuelle          2644           4        661
+

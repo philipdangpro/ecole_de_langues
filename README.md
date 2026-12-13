@@ -98,7 +98,7 @@ Le kit demande de lancer un moteur NoSQL à la fois (`docker compose --profile e
 | L7       | `L7_nosql/`                                                                                                                                                                     |
 | L8       | `L8_adr/ADR-01.md`, `L8_adr/ADR-02.md`                                                                                                                 |
 | Bonus    | `L9_livrable_optionnel/11_bonus_objet.sql` (type `t_campus`, sous-type `t_site`, méthode, requête)                                                                              |
-| Rapport  | `RAPPORT.md`                                                                                                                                                                    |
+| Rapport  | PDF rendu à part (il contient le journal de bord et la déclaration d’usage de l’IA) |
 
 ## Vocabulaire du sujet → nos données
 
